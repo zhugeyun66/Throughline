@@ -29,7 +29,7 @@
 | `CLARIFICATION_ANSWERED` | `SUBMIT_CLARIFICATION_ANSWERS` | `WAITING_USER_CLARIFICATION` | `REQUIREMENT_CLARIFYING` | 项目成员、产品决策人 | — | — |
 | `BASELINE_PROPOSED` | `PROPOSE_BASELINE` | `REQUIREMENT_CLARIFYING` | `WAITING_BASELINE_CONFIRM` | SYSTEM、项目成员、产品决策人 | — | — |
 | `BASELINE_REVISION_REQUESTED` | `REQUEST_BASELINE_REVISION` | `WAITING_BASELINE_CONFIRM` | `REQUIREMENT_CLARIFYING` | 项目成员、产品决策人 | — | — |
-| `BASELINE_CONFIRMED` | `CONFIRM_BASELINE` | `WAITING_BASELINE_CONFIRM` | `PRD_DRAFTING` | 产品决策人 | 冻结就绪检查（§7.2） | 绑定基线版本并重置循环计数 |
+| `BASELINE_CONFIRMED` | `CONFIRM_BASELINE` | `WAITING_BASELINE_CONFIRM` | `PRD_DRAFTING` | 产品决策人 | 冻结就绪检查（§7.2） | 绑定基线版本并重置全部循环计数 |
 | `EXPERT_CONSULTATION_REQUESTED` | `REQUEST_EXPERT_CONSULTATION` | `PRD_DRAFTING` | `EXPERT_CONSULTING` | SYSTEM、项目成员、产品决策人 | 触发类型与角色一致；咨询次数上限（§7.4） | 咨询计数 +1 |
 | `EXPERT_CONSULTATION_COMPLETED` | `COMPLETE_EXPERT_CONSULTATION` | `EXPERT_CONSULTING` | `PRD_DRAFTING` | SYSTEM | — | — |
 | `EXPERT_RAISED_USER_DECISION` | `RAISE_USER_DECISION` | `EXPERT_CONSULTING` | `WAITING_USER_DECISION` | SYSTEM | — | — |
@@ -44,9 +44,8 @@
 | `DECISION_MODIFY_BASELINE` | `DECIDE_MODIFY_BASELINE` | `WAITING_USER_DECISION` | `REQUIREMENT_CLARIFYING` | 产品决策人 | — | — |
 | `DECISION_ACCEPT_SUGGESTION` | `DECIDE_ACCEPT_SUGGESTION` | `WAITING_USER_DECISION` | `PRD_REVISING` | 产品决策人 | — | 重置修订返工计数 |
 | `PRD_EXPORTED` | `EXPORT_PRD` | `ACCEPTANCE_READY` | `EXPORTED` | 产品决策人 | — | 记录导出的 PRD 版本 |
-| `DRAFTING_FAILED` | `FAIL_WORKFLOW` | `PRD_DRAFTING` | `FAILED` | SYSTEM | — | 记录失败来源状态与错误信息 |
-| `REVIEW_FAILED` | `FAIL_WORKFLOW` | `PRD_REVIEWING` | `FAILED` | SYSTEM | — | 记录失败来源状态与错误信息 |
-| `FAILED_WORKFLOW_RETRIED` | `RETRY_FAILED_WORKFLOW` | `FAILED` | 失败来源状态 | SYSTEM、项目成员 | 存在失败来源状态 | 清除失败信息 |
+| `WORKFLOW_FAILED` | `FAIL_WORKFLOW` | 任意非终态（不含 `FAILED`） | `FAILED` | SYSTEM | — | 记录失败来源状态与错误信息 |
+| `FAILED_WORKFLOW_RETRIED` | `RETRY_FAILED_WORKFLOW` | `FAILED` | 失败来源状态 | SYSTEM、项目成员 | 存在失败来源状态；自动重试次数上限 | 清除失败信息；系统重试计数 +1（人工不计） |
 | `WORKFLOW_CANCELLED` | `CANCEL_WORKFLOW` | 任意非终态 | `CANCELLED` | 项目成员、产品决策人 | 必须提供取消原因 | 记录取消原因 |
 
 ## 循环上限（`WorkflowPolicy`）
@@ -56,20 +55,32 @@
 | 自动修订轮次 `maxAutoRevisionRounds` | 3 | 方案 §7.7 |
 | 自动咨询次数 `maxAutoConsultations` | 2 | 方案 §7.4 |
 | 按需咨询次数 `maxOnDemandConsultations` | 5 | 方案要求项目级上限，未给数值，取默认值 |
-| 初稿结构返工次数 `maxDraftFixAttempts` | 3 | 方案未定义，按 §2.2"所有自动循环必须有最大轮次"补充 |
-| 修订稿结构返工次数 `maxRevisionFixAttempts` | 3 | 同上 |
+| 初稿结构返工次数 `maxDraftFixAttempts` | 3 | 方案未定义，按 §2.2 补充 |
+| 修订稿结构返工次数 `maxRevisionFixAttempts` | 3 | 方案未定义，按 §2.2 补充 |
+| 自动失败重试次数 `maxFailureRetries` | 3 | 方案未定义，按 §2.2 补充；设为 0 即禁止系统自动重试 |
 
 超限后的行为：
 
 - 自动修订达到上限：拒绝继续自动修订，必须进入 `WAITING_USER_DECISION`（方案 §7.7）。
 - 咨询达到上限：拒绝发起咨询，编写流程继续（不构成死锁）。
-- 结构返工达到上限：拒绝 SYSTEM 继续返工；人工可以显式越过，事件记录 `manualOverrideCode` 留痕（方案 §2.2 不允许静默通过）。
+- 结构返工达到上限：拒绝 SYSTEM 继续返工；人工可以显式越过，事件记录 `manualOverrideCode` 留痕。
+- 自动失败重试达到上限：拒绝 SYSTEM 自动重试；人工可以恢复，事件记录 `manualOverrideCode` 留痕。人工重试不消耗自动预算。
 
-## 对方案的补充与待确认项
+所有循环计数在确认新的需求基线（`CONFIRM_BASELINE`）时重置。
+
+## 对方案的补充
 
 1. **取消边**：方案只说明 `CANCELLED` 是独立终态，未画出迁移边；本实现允许从任意非终态（含 `FAILED`）取消。
-2. **失败重试**：方案要求 `FAILED` 支持重试或人工恢复；本实现回到失败来源状态，并保留失败信息直到重试成功。
-3. **结构返工上限**：方案状态图未定义 `TEMPLATE_VALIDATING` 往返循环的上限，本实现按 §2.2 补充计数与上限。
-4. **用户决定的修订不计入自动三轮**：`DECIDE_ACCEPT_SUGGESTION` 不消耗自动修订预算，否则人工决策后无路可走。
-5. **待确认**：方案状态图只允许 `PRD_DRAFTING` 与 `PRD_REVIEWING` 进入 `FAILED`；其他阶段（如专家咨询、模板校验、修订）的技术失败是否也进入 `FAILED`，需要确认。
-6. **待确认**：模板版本在项目启动时绑定；模板升级后循环计数如何重置，需要在 M3 / M7 明确。
+2. **失败边放宽**：方案状态图只画了 `PRD_DRAFTING`、`PRD_REVIEWING` 两条失败边。需求澄清、专家咨询、模板校验、修订、验收就绪等阶段同样可能发生不可恢复错误，界面又必须区分“正在自动处理 / 等待用户 / 技术失败”（§14.3），因此改为任意非终态都可进入 `FAILED`（已在 `FAILED` 的流程不重复置失败）。仅 `SYSTEM` 可触发失败，人工通过重试恢复或取消结束。
+3. **失败与重试的语义**：
+   - 可恢复错误（超时、抖动、Worker 崩溃、租约过期、Agent 输出契约不合格）不改变工作流状态，由 Worker 幂等重试或从安全检查点恢复（§5.3、§11.1、§12、§9.4）。
+   - 不可恢复错误（重试耗尽、鉴权或配置失效、模板包哈希不匹配或缺失、上下文检查点损坏、数据库不可写）进入 `FAILED`。
+   - 命令被拒绝（非法迁移、越权、门禁不通过、版本冲突）不是技术失败，状态不变。
+   - 失败不消耗修订、咨询与返工计数；重试回到失败来源状态。
+4. **导出失败**：导出是用户命令，渲染失败时事务回滚，状态保持 `ACCEPTANCE_READY`，幂等键保证可重试，不进入 `FAILED`。若将来导出改为异步任务，再按统一规则处理（M9 最终确认）。
+5. **结构返工上限**：方案状态图未定义 `TEMPLATE_VALIDATING` 往返循环的上限，本实现按 §2.2 补充计数与上限。
+6. **用户决定的修订不计入自动三轮**：`DECIDE_ACCEPT_SUGGESTION` 不消耗自动修订预算，否则人工决策后无路可走。
+7. **模板版本不可变**：模板版本在工作流创建时快照，整个流程内不可变，没有任何命令可以修改它；循环计数不会因模板变化重置，只在确认新需求基线时重置。
+   - 模板升级只新增 `TemplateVersion`，不修改旧版本；进行中的工作流继续使用它快照的版本。
+   - 项目要换模板：必须等当前工作流结束（`EXPORTED` / `CANCELLED`），再用新模板版本新建工作流；已冻结的需求基线可沿用，PRD 按新模板重新编写与校验。
+   - 校验器必须按工作流快照的模板版本取模板，不能按项目当前版本，否则升级会悄悄改变在途流程的校验标准（违反 §8.1）。

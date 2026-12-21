@@ -11,6 +11,8 @@ import java.util.UUID;
  *
  * <p>状态迁移只能通过 {@link #apply} 触发，迁移规则来自 {@link WorkflowTransition}。
  * 所有自动循环都有计数与上限（{@link WorkflowPolicy}），无法收敛时进入人工决策状态，不允许静默通过。
+ *
+ * <p>模板版本在创建时快照，整个流程内不可变：没有任何命令可以修改它，循环计数也不会因模板变化而重置。
  */
 public final class WorkflowInstance {
 
@@ -26,6 +28,7 @@ public final class WorkflowInstance {
     private int onDemandConsultations;
     private int draftFixAttempts;
     private int revisionFixAttempts;
+    private int automaticFailureRetries;
     private String boundBaselineVersion;
     private WorkflowState failedFromState;
     private String failureCode;
@@ -42,7 +45,7 @@ public final class WorkflowInstance {
         this.state = Objects.requireNonNull(state, "state");
     }
 
-    /** 创建工作流：进入需求澄清状态。 */
+    /** 创建工作流：进入需求澄清状态，并快照项目当前的模板版本。 */
     public static WorkflowInstance start(
             String projectId, String templateVersion, ActorRole actor, String idempotencyKey, Instant now) {
         WorkflowInstance instance =
@@ -74,6 +77,7 @@ public final class WorkflowInstance {
         instance.onDemandConsultations = snapshot.onDemandConsultations();
         instance.draftFixAttempts = snapshot.draftFixAttempts();
         instance.revisionFixAttempts = snapshot.revisionFixAttempts();
+        instance.automaticFailureRetries = snapshot.automaticFailureRetries();
         instance.boundBaselineVersion = snapshot.boundBaselineVersion();
         instance.failedFromState = snapshot.failedFromState();
         instance.failureCode = snapshot.failureCode();
@@ -149,6 +153,7 @@ public final class WorkflowInstance {
                 onDemandConsultations,
                 draftFixAttempts,
                 revisionFixAttempts,
+                automaticFailureRetries,
                 boundBaselineVersion,
                 failedFromState,
                 failureCode,
@@ -167,6 +172,7 @@ public final class WorkflowInstance {
         return projectId;
     }
 
+    /** 创建时快照的模板版本，整个流程内不可变。 */
     public String templateVersion() {
         return templateVersion;
     }
@@ -197,6 +203,11 @@ public final class WorkflowInstance {
 
     public int revisionFixAttempts() {
         return revisionFixAttempts;
+    }
+
+    /** 系统自动发起的失败重试次数；人工重试不计入。 */
+    public int automaticFailureRetries() {
+        return automaticFailureRetries;
     }
 
     public String boundBaselineVersion() {
@@ -240,6 +251,7 @@ public final class WorkflowInstance {
         this.onDemandConsultations = 0;
         this.draftFixAttempts = 0;
         this.revisionFixAttempts = 0;
+        this.automaticFailureRetries = 0;
     }
 
     void incrementAutoRevisionRounds() {
@@ -260,6 +272,10 @@ public final class WorkflowInstance {
 
     void incrementRevisionFixAttempts() {
         revisionFixAttempts++;
+    }
+
+    void incrementAutomaticFailureRetries() {
+        automaticFailureRetries++;
     }
 
     void resetDraftFixAttempts() {

@@ -104,6 +104,20 @@ public final class WorkflowGuards {
                 "修订稿结构返工已达上限 ");
     }
 
+    /**
+     * 系统自动失败重试次数上限；超限后只有人工可以恢复，并写入事件留痕。
+     *
+     * <p>人工重试不消耗自动预算，但超限时属于“人工越过”，会写入事件留痕。
+     * 失败 → 重试本身也是自动循环，§2.2 要求有最大轮次。
+     */
+    public static TransitionGuard automaticRetryAvailable() {
+        return context -> loopLimit(
+                context.instance().automaticFailureRetries(),
+                context.policy().maxFailureRetries(),
+                "AUTO_RETRY_LIMIT_REACHED",
+                "自动失败重试已达上限 ");
+    }
+
     /** 只有记录了失败来源状态的工作流才能重试。 */
     public static TransitionGuard retryable() {
         return context -> context.instance().failedFromState() == null

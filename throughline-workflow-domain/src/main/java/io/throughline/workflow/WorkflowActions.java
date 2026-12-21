@@ -39,6 +39,15 @@ public final class WorkflowActions {
         return context -> context.instance().incrementRevisionFixAttempts();
     }
 
+    /** 只统计系统自动发起的失败重试；人工重试不消耗自动预算。 */
+    public static TransitionAction countAutomaticFailureRetry() {
+        return context -> {
+            if (context.command().actor() == ActorRole.SYSTEM) {
+                context.instance().incrementAutomaticFailureRetries();
+            }
+        };
+    }
+
     public static TransitionAction resetDraftFixAttempts() {
         return context -> context.instance().resetDraftFixAttempts();
     }

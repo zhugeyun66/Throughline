@@ -69,7 +69,7 @@ class WorkflowLoopLimitsTest {
 
     @Test
     void onDemandConsultationUsesProjectCap() {
-        WorkflowPolicy policy = new WorkflowPolicy(3, 2, 1, 3, 3);
+        WorkflowPolicy policy = new WorkflowPolicy(3, 2, 1, 3, 3, 3);
         WorkflowDriver driver = WorkflowDriver.started(policy).toDrafting();
 
         driver.consult(ActorRole.PROJECT_MEMBER, ConsultationTrigger.ON_DEMAND, "复杂规则咨询");
@@ -183,5 +183,97 @@ class WorkflowLoopLimitsTest {
         driver.send(WorkflowCommandType.RAISE_USER_DECISION, ActorRole.SYSTEM);
 
         assertThat(driver.state()).isEqualTo(WorkflowState.WAITING_USER_DECISION);
+    }
+
+    @Test
+    void automaticRetryIsLimitedAndHumanCanOverride() {
+        WorkflowDriver driver = WorkflowDriver.started();
+
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            driver.fail(ActorRole.SYSTEM, "CODEX_UNAVAILABLE", "Codex 连接器不可用");
+            assertThat(driver.state()).isEqualTo(WorkflowState.FAILED);
+            driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.SYSTEM);
+            assertThat(driver.instance().automaticFailureRetries()).isEqualTo(attempt);
+            assertThat(driver.state()).isEqualTo(WorkflowState.REQUIREMENT_CLARIFYING);
+        }
+
+        driver.fail(ActorRole.SYSTEM, "CODEX_UNAVAILABLE", "Codex 连接器不可用");
+        assertThatThrownBy(() -> driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.SYSTEM))
+                .isInstanceOf(GuardViolationException.class)
+                .satisfies(thrown -> assertThat(((GuardViolationException) thrown).code())
+                        .isEqualTo("AUTO_RETRY_LIMIT_REACHED"));
+        assertThat(driver.state()).isEqualTo(WorkflowState.FAILED);
+
+        driver.instance().drainEvents();
+        driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.PROJECT_MEMBER, "人工恢复");
+
+        assertThat(driver.state()).isEqualTo(WorkflowState.REQUIREMENT_CLARIFYING);
+        assertThat(driver.instance().automaticFailureRetries()).isEqualTo(3);
+        assertThat(driver.instance().drainEvents()).singleElement()
+                .satisfies(event -> {
+                    assertThat(event.manualOverrideCode()).isEqualTo("AUTO_RETRY_LIMIT_REACHED");
+                    assertThat(event.actor()).isEqualTo(ActorRole.PROJECT_MEMBER);
+                });
+    }
+
+    @Test
+    void humanRetryDoesNotConsumeAutomaticBudget() {
+        WorkflowDriver driver = WorkflowDriver.started();
+
+        driver.fail(ActorRole.SYSTEM, "CODEX_UNAVAILABLE", "Codex 连接器不可用");
+        driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.PROJECT_MEMBER, "人工恢复");
+        driver.fail(ActorRole.SYSTEM, "CODEX_UNAVAILABLE", "Codex 连接器不可用");
+        driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.PROJECT_MEMBER, "人工恢复");
+
+        assertThat(driver.instance().automaticFailureRetries()).isZero();
+
+        driver.fail(ActorRole.SYSTEM, "CODEX_UNAVAILABLE", "Codex 连接器不可用");
+        driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.SYSTEM);
+
+        assertThat(driver.instance().automaticFailureRetries()).isEqualTo(1);
+    }
+
+    @Test
+    void automaticRetryCanBeDisabledByPolicy() {
+        WorkflowDriver driver = WorkflowDriver.started(new WorkflowPolicy(3, 2, 5, 3, 3, 0));
+        driver.fail(ActorRole.SYSTEM, "CODEX_UNAVAILABLE", "Codex 连接器不可用");
+
+        assertThatThrownBy(() -> driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.SYSTEM))
+                .isInstanceOf(GuardViolationException.class)
+                .satisfies(thrown -> assertThat(((GuardViolationException) thrown).code())
+                        .isEqualTo("AUTO_RETRY_LIMIT_REACHED"));
+
+        driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.PROJECT_MEMBER, "人工恢复");
+        assertThat(driver.state()).isEqualTo(WorkflowState.REQUIREMENT_CLARIFYING);
+    }
+
+    @Test
+    void confirmingNewBaselineResetsAutomaticRetryBudget() {
+        WorkflowDriver driver = WorkflowDriver.started();
+        for (int attempt = 0; attempt < 3; attempt++) {
+            driver.fail(ActorRole.SYSTEM, "CODEX_UNAVAILABLE", "Codex 连接器不可用");
+            driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.SYSTEM);
+        }
+        assertThat(driver.instance().automaticFailureRetries()).isEqualTo(3);
+
+        driver.toWaitingBaselineConfirm();
+        driver.confirmBaseline(ActorRole.PRODUCT_DECISION_MAKER, FreezeReadiness.ready());
+
+        assertThat(driver.instance().automaticFailureRetries()).isZero();
+    }
+
+    @Test
+    void failureAndRetryDoNotConsumeLoopCounters() {
+        WorkflowDriver driver = WorkflowDriver.started().toDrafting();
+        driver.consult(ActorRole.SYSTEM, ConsultationTrigger.PRE_DRAFT, "起草前会诊");
+        driver.send(WorkflowCommandType.COMPLETE_EXPERT_CONSULTATION, ActorRole.SYSTEM);
+
+        driver.fail(ActorRole.SYSTEM, "AGENT_TIMEOUT", "超时");
+        driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.SYSTEM);
+
+        assertThat(driver.instance().autoConsultations()).isEqualTo(1);
+        assertThat(driver.instance().autoRevisionRounds()).isZero();
+        assertThat(driver.instance().draftFixAttempts()).isZero();
+        assertThat(driver.instance().revisionFixAttempts()).isZero();
     }
 }
