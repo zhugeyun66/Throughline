@@ -14,6 +14,7 @@
 
   <modules>
     <module>throughline-workflow-domain</module>
+    <module>throughline-artifact-domain</module>
     <module>throughline-app</module>
   </modules>
 
