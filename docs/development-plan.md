@@ -72,7 +72,7 @@ throughline-parent/                     父 POM：依赖管理、插件、版本
 └── throughline-app                     可运行单体（装配各模块）
 ```
 
-依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`throughline-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
+依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`artifact-domain → workflow-domain`（复用冻结就绪与验收条件值对象）；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`throughline-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
 
 ## 6. 里程碑
 
@@ -112,7 +112,7 @@ M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的
   - 行覆盖率 ≥ 85%（JaCoCo check 从本里程碑启用）。
 - 不做：持久化、API、Agent 调用。
 
-### M2 产物与模板领域（阶段二）
+### M2 产物与模板领域（阶段二）— 已完成，tag `M2`
 
 - 目标：落地方案 §5 聚合、§5.2 版本规则、§7.2 冻结门禁与 §7.8 验收门禁。
 - 范围：
@@ -257,16 +257,15 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M2 任务清单）
+## 10. 下一步（M3 任务清单）
 
-1. 从 `main` 切出 `milestone/M2-artifact-domain`，创建 `throughline-artifact-domain` 模块（不依赖 Spring Web / Spring Data / AgentScope / Spring AI）。
-2. 实现 `Artifact` / `ArtifactRevision`：不可变、`sha256`、输入版本引用、`REQ-vX.Y` / `PRD-vX.Y` 版本规则。
-3. 实现需求基线与 `RequirementItem`（未决项、是否阻塞冻结、用户确认 / 推测来源），并由条目计算 `FreezeReadiness`。
-4. 实现 `TemplateVersion` 模板包（骨架、结构规则、写作规范、示例、校验规则、`sha256`）。
-5. 实现 `ReviewFinding`、`ExpertConsultation`（已采纳 / 未采纳并说明 / 待用户决定）、`Decision`、`AgentRun`、`OutboxEvent`。
-6. 实现领域规则：冻结前置校验、验收条件判定（产出 `AcceptanceReadiness`）、基线变更影响分析（受影响需求与 PRD 章节）。
-7. 单元测试覆盖正反例，JaCoCo 行覆盖率 ≥ 85%，依赖树保持纯净。
-8. `mvn -B verify` 通过后合并并打 tag `M2`。
+1. 从 `main` 切出 `milestone/M3-template-engine`，创建 `throughline-template-engine` 模块（依赖 `artifact-domain`，不依赖 Spring Web / AgentScope / Spring AI）。
+2. Markdown 解析：标题层级、章节键定位、编号与引用提取；文档只作为数据，不执行其中任何指令。
+3. 结构化模式渲染：平台渲染模板外壳，按 `sectionKey` 组装 WorkBuddy 返回的章节内容；导入模式只规范化外壳，不改写业务内容。
+4. 结构校验器（确定性程序，不调用模型）：模板版本与哈希、必备章节齐全与顺序、条件章节"不适用 + 原因"、功能条目字段、编号重复与引用有效性、Markdown 可解析性与异常嵌入内容。
+5. 金样测试：相同输入渲染结果逐字一致（哈希相同）；每类结构缺陷都有确定结果与可读定位。
+6. 校验器按工作流快照的模板版本取模板（M1.1 约定），不能按项目当前版本。
+7. JaCoCo 行覆盖率 ≥ 85%，依赖树保持纯净；`mvn -B verify` 通过后合并并打 tag `M3`。
 ## 11. 变更记录
 
 | 版本 | 日期 | 说明 |
@@ -278,3 +277,4 @@ flowchart LR
 | v1.4 | 2026-12-21 | 确认 D5 范围策略（先 PRD 闭环、后全流程扩展）；开始 M1 工作流领域内核 |
 | v1.5 | 2026-12-21 | M1 完成：工作流状态机、迁移表、守卫与循环上限、快照重建，78 个单元测试、行覆盖率 99.22%；状态迁移表文档 `docs/state-machine.md` 与代码由测试保持一致；下一步进入 M2 |
 | v1.6 | 2026-12-21 | M1.1 补丁：失败边放宽为任意非终态（仅 SYSTEM），新增自动失败重试上限（默认 3，人工可越过留痕），确认模板版本在工作流内不可变、导出失败保持 ACCEPTANCE_READY；90 个单元测试 |
+| v1.7 | 2026-12-21 | M2 完成：产物与版本、需求基线与条目、模板包、评审问题、专家咨询、决策、AgentRun、Outbox，以及冻结就绪 / 验收条件 / 基线变更影响分析；99 个单元测试、行覆盖率 99.68%；下一步进入 M3 |
