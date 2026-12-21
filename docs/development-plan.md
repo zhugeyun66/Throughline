@@ -96,7 +96,7 @@ M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的
   - embedded-postgres 能启动并执行 Flyway 基线迁移。
 - 不做：任何业务领域代码、业务表、Agent 接入。
 
-### M1 工作流领域内核（阶段二）
+### M1 工作流领域内核（阶段二）— 已完成，tag `M1`
 
 - 目标：把方案 §6 状态机与 §6.1 迁移约束落成纯领域模型与测试。
 - 范围：
@@ -257,15 +257,16 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M1 任务清单）
+## 10. 下一步（M2 任务清单）
 
-1. 从 `main` 切出 `milestone/M1-workflow-domain`，创建 `throughline-workflow-domain` 模块（不依赖 Spring Web / Spring Data / AgentScope / Spring AI）。
-2. 实现 `WorkflowState`（含 `FAILED`、`CANCELLED`）、`WorkflowCommand`、`ActorRole` 与迁移定义表（触发命令、前置守卫、后置动作、允许角色）。
-3. 实现 `WorkflowInstance` 聚合：当前状态、当前输入版本、循环计数、乐观锁版本、失败与取消信息；只追加领域事件与状态重建方法。
-4. 实现守卫：三轮自动修订上限、冻结前置条件、验收门禁、非法迁移拒绝、版本冲突检测。
-5. 单元测试覆盖全部合法迁移、非法迁移、三轮上限、取消、失败与重试、乐观锁冲突。
-6. 启用 JaCoCo `check`（行覆盖率 ≥ 85%）。
-7. 输出状态迁移表文档，`mvn -B verify` 通过后合并并打 tag `M1`。
+1. 从 `main` 切出 `milestone/M2-artifact-domain`，创建 `throughline-artifact-domain` 模块（不依赖 Spring Web / Spring Data / AgentScope / Spring AI）。
+2. 实现 `Artifact` / `ArtifactRevision`：不可变、`sha256`、输入版本引用、`REQ-vX.Y` / `PRD-vX.Y` 版本规则。
+3. 实现需求基线与 `RequirementItem`（未决项、是否阻塞冻结、用户确认 / 推测来源），并由条目计算 `FreezeReadiness`。
+4. 实现 `TemplateVersion` 模板包（骨架、结构规则、写作规范、示例、校验规则、`sha256`）。
+5. 实现 `ReviewFinding`、`ExpertConsultation`（已采纳 / 未采纳并说明 / 待用户决定）、`Decision`、`AgentRun`、`OutboxEvent`。
+6. 实现领域规则：冻结前置校验、验收条件判定（产出 `AcceptanceReadiness`）、基线变更影响分析（受影响需求与 PRD 章节）。
+7. 单元测试覆盖正反例，JaCoCo 行覆盖率 ≥ 85%，依赖树保持纯净。
+8. `mvn -B verify` 通过后合并并打 tag `M2`。
 ## 11. 变更记录
 
 | 版本 | 日期 | 说明 |
@@ -275,3 +276,4 @@ flowchart LR
 | v1.2 | 2026-12-21 | M0 完成：工程骨架、依赖基线与审计结论记录到 ADR-0001；下一步进入 M1 |
 | v1.3 | 2026-12-21 | 项目更名为 Throughline（主线），范围从 PRD 协作扩展到软件研发全流程（需求 → 设计 → 开发 → 测试 → 运维部署）；坐标与包名统一为 `throughline-*` / `io.throughline`；配置 GitHub 远程仓库。现有里程碑范围需按新范围复核（待确认） |
 | v1.4 | 2026-12-21 | 确认 D5 范围策略（先 PRD 闭环、后全流程扩展）；开始 M1 工作流领域内核 |
+| v1.5 | 2026-12-21 | M1 完成：工作流状态机、迁移表、守卫与循环上限、快照重建，78 个单元测试、行覆盖率 99.22%；状态迁移表文档 `docs/state-machine.md` 与代码由测试保持一致；下一步进入 M2 |
