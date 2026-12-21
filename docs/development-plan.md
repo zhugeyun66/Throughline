@@ -38,9 +38,10 @@
 | 编号 | 决策 | 说明 |
 | --- | --- | --- |
 | D1 | Spring Boot 4.2.1 + Spring AI 2.1.1 + AgentScope 2.0.5，JDK 17 | 与 AgentScope 官方 BOM 同一大版本；BOM 导入顺序 `spring-ai-bom` → `agentscope-bom` → `spring-boot-dependencies`。M0 不引入 `agentscope-spring-boot-starter`，是否使用留到 M6 依据验证结果决定。技术方案 §4 的"Boot 3.x"基线由 ADR-0001 取代 |
-| D2 | 远程仓库：https://github.com/zhugeyun66/Throughline.git | 已配置 `origin`；里程碑合并到 `main` 并打 tag；是否推送由项目负责人确认 |
+| D2 | 远程仓库：https://github.com/zhugeyun66/Throughline.git | 已配置 `origin` 并推送 `main` 与 tag `M0`；后续里程碑合并后同步推送 |
 | D3 | 前端工作台：React + TypeScript + Vite | M9 启动前最终确认，不影响后端里程碑 |
 | D4 | Codex / WorkBuddy 接入形态待阶段一技术验证 | 结论前 M5 用 Fake 适配器 + 标准交接包跑通闭环 |
+| D5 | 范围策略：先完成需求 → PRD 闭环（M1–M9），再扩展到设计 / 开发 / 测试 / 运维部署 | 现有里程碑范围不变；全流程扩展在 M9 之后单独立项，先补技术方案再排里程碑 |
 
 ## 4. 仓库与分支策略
 
@@ -74,6 +75,8 @@ throughline-parent/                     父 POM：依赖管理、插件、版本
 依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`throughline-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
 
 ## 6. 里程碑
+
+M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的全流程扩展在 M9 之后单独立项（见 D5）。
 
 ### M0 工程底座与依赖基线（方案阶段一：技术验证）— 已完成，tag `M0`
 
@@ -271,3 +274,4 @@ flowchart LR
 | v1.1 | 2026-12-21 | 确认 D1–D4：Boot 4.2.1 + Spring AI 2.1.1 + AgentScope 2.0.5、本地仓库先行、前端 React + TS + Vite；项目当时定名 PrdLoom（织需） |
 | v1.2 | 2026-12-21 | M0 完成：工程骨架、依赖基线与审计结论记录到 ADR-0001；下一步进入 M1 |
 | v1.3 | 2026-12-21 | 项目更名为 Throughline（主线），范围从 PRD 协作扩展到软件研发全流程（需求 → 设计 → 开发 → 测试 → 运维部署）；坐标与包名统一为 `throughline-*` / `io.throughline`；配置 GitHub 远程仓库。现有里程碑范围需按新范围复核（待确认） |
+| v1.4 | 2026-12-21 | 确认 D5 范围策略（先 PRD 闭环、后全流程扩展）；开始 M1 工作流领域内核 |
