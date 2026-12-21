@@ -5,13 +5,13 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>io.prdloom</groupId>
-    <artifactId>prdloom-parent</artifactId>
+    <groupId>io.throughline</groupId>
+    <artifactId>throughline-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
   </parent>
 
-  <artifactId>prdloom-app</artifactId>
-  <name>PrdLoom App</name>
+  <artifactId>throughline-app</artifactId>
+  <name>Throughline App</name>
   <description>可运行单体：装配各模块</description>
 
   <dependencies>
