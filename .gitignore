@@ -1,0 +1,46 @@
+# Build output
+target/
+build/
+out/
+bin/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.sts4-cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Runtime / data
+data/
+pgdata/
+logs/
+*.log
+
+# Node (frontend milestone)
+node_modules/
+dist/
+.vite/
+
+# Agent / tool scratch
+.agentscope/
+.codex-tmp/
