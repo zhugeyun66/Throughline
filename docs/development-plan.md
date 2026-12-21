@@ -1,11 +1,12 @@
-# 多 Agent PRD 协作平台 — 开发计划
+# PrdLoom（织需）— 开发计划
 
 | 项目 | 内容 |
 | --- | --- |
-| 计划版本 | v1.0 |
+| 项目名称 | PrdLoom（织需）—— 把多个 Agent 的需求线索织成一份干净、可追溯的标准 PRD |
+| 计划版本 | v1.1 |
 | 日期 | 2026-12-21 |
-| 依据 | `docs/multi-agent-prd-workflow-technical-design.md` v0.3 |
-| 状态 | 待确认（确认后进入 M0） |
+| 依据 | `docs/multi-agent-prd-workflow-technical-design.md` v0.3、`docs/adr/ADR-0001-依赖基线.md` |
+| 状态 | 已确认，进入 M0 |
 
 ## 1. 计划原则
 
@@ -21,36 +22,25 @@
 
 | 项 | 实测结果 | 结论 |
 | --- | --- | --- |
-| JDK | 本机有 17.0.2 / 21 / 25，`JAVA_HOME` 默认指向 25 | 构建统一使用 JDK 17（`--release 17`），与方案基线一致 |
+| JDK | 本机有 17.0.2 / 21 / 25，`JAVA_HOME` 默认指向 25 | 构建统一使用 JDK 17（`--release 17`） |
 | 构建工具 | Maven 3.9.16，无 Gradle | Maven 多模块 + BOM 锁版本 |
 | Maven Central | 可达 | 依赖可正常下载 |
 | Docker | 未安装 | 集成测试不使用 Testcontainers，改用 `io.zonky.test:embedded-postgres` |
 | 本地 PostgreSQL | 未安装，5432 未监听 | 提供 `docker-compose.yml` 供本地开发；测试用 embedded-postgres |
-| AgentScope Java | `io.agentscope` 存在；2.0.5 为 2.0 最新正式版；字节码 major=61（Java 17） | 采用 2.0.5 |
+| Spring Boot | 4.x 正式版到 4.2.1；Spring AI 2.1.1 的 starter 直接依赖 Boot 4.2.1 | 采用 **4.2.1**（用户决策：Boot 4.0 以上） |
+| Spring AI | 2.1.1（对应 Boot 4.2.1） | 采用 **2.1.1**（用户决策） |
+| AgentScope Java | `io.agentscope` 存在；2.0.5 为 2.0 最新正式版；字节码 major=61（Java 17） | 采用 **2.0.5** |
 | AgentScope 持久化能力 | core 提供 `AgentStateStore` SPI、`SessionInfo`、`ConcurrentSessionModificationException`；`agentscope-extensions-postgresql` 提供 `PostgresAgentStateStore`、`PostgresDistributedStore`、`PostgresRemoteSnapshotClient`；`agentscope-extensions-jdbc` 提供 `JdbcStore` 与 Postgres/H2/MySQL/SQLite 方言 | 方案 §9.4 所述"正式持久化接口"确实存在；M6 优先基于官方 SPI，`agent-context-store` 只保存平台自管的会话元数据、检查点索引与归档策略 |
-| Spring Boot | 3.x 末版 3.5.16；4.x 最新 4.2.1 | 见决策 D1 |
-| Spring AI | 1.1.8（对应 Boot 3.x）；2.1.1（对应 Boot 4.x） | 见决策 D1 |
-| AgentScope 依赖 BOM | `agentscope-dependencies-bom:2.0.5` 对齐 Spring Boot 4.0.4、Jackson 2.21.1、reactor-bom 2025.0.2；`agentscope-spring-boot-starter:2.0.5` 依赖 `spring-boot-autoconfigure:4.0.1`；`agentscope-core` 与 jdbc/postgresql 扩展本身不依赖 Spring | 与方案"Boot 3.x"基线存在偏差，需在 M0 做收敛验证（见 D1） |
+| AgentScope 依赖 BOM | `agentscope-dependencies-bom:2.0.5` 对齐 Boot 4.0.4、Jackson 2.21.1、reactor-bom 2025.0.2；Boot 4.2.1 管理 Jackson 2.21.9、reactor-bom 2026.0.1 | 第三方版本以 Boot BOM 为准，AgentScope 模块版本由 `agentscope-bom` 锁定；运行期兼容性在 M6 验证（ADR-0001） |
 
-## 3. 编码前需确认的决策
+## 3. 已确认决策
 
-### D1 Spring Boot / Spring AI 基线（阻塞 M0）
-
-- **方案 A（推荐，遵循技术方案基线）**：Spring Boot 3.5.16 + Spring AI 1.1.8 + AgentScope 2.0.5，只使用 `agentscope-core` 与所需 extension，**不引入** `agentscope-spring-boot-starter`；显式锁定 Jackson 2.21.1 与 reactor 版本；在 M0 做依赖收敛与启动验证。
-- **方案 B（与 AgentScope 官方对齐）**：升级到 Spring Boot 4.x + Spring AI 2.x + `agentscope-dependencies-bom`，需同步修订技术方案 §4 的技术基线。
-- **决策规则**：M0 先验证方案 A；若出现无法收敛的冲突（Jackson / Reactor / 自动配置重复注册）或运行期不兼容，则切换方案 B，并在 `docs/adr/` 记录原因。
-
-### D2 远程仓库
-
-本地仓库先行。确认远程地址（GitHub / GitLab / 内网 Git）后再添加 `origin` 并推送。
-
-### D3 前端工作台技术栈
-
-技术方案未限定。建议 React + TypeScript + Vite，在 M9 启动前最终确认；不影响后端里程碑。
-
-### D4 Codex / WorkBuddy 接入形态
-
-待阶段一技术验证结论（API / SDK / CLI / 半自动导入）。结论前，M5 用 Fake 适配器 + 标准交接包定义保证流程可跑通。
+| 编号 | 决策 | 说明 |
+| --- | --- | --- |
+| D1 | Spring Boot 4.2.1 + Spring AI 2.1.1 + AgentScope 2.0.5，JDK 17 | 与 AgentScope 官方 BOM 同一大版本；BOM 导入顺序 `spring-ai-bom` → `agentscope-bom` → `spring-boot-dependencies`。M0 不引入 `agentscope-spring-boot-starter`，是否使用留到 M6 依据验证结果决定。技术方案 §4 的"Boot 3.x"基线由 ADR-0001 取代 |
+| D2 | 仓库先本地管理，后期推送 GitHub | 里程碑合并到 `main` 并打 tag；远程地址确定后再加 `origin` |
+| D3 | 前端工作台：React + TypeScript + Vite | M9 启动前最终确认，不影响后端里程碑 |
+| D4 | Codex / WorkBuddy 接入形态待阶段一技术验证 | 结论前 M5 用 Fake 适配器 + 标准交接包跑通闭环 |
 
 ## 4. 仓库与分支策略
 
@@ -62,41 +52,45 @@
 
 ## 5. 工程结构（Maven 多模块，按里程碑增量加入）
 
+坐标：`io.prdloom` / `prdloom-parent` / 版本 `0.1.0-SNAPSHOT`；Java 包根 `io.prdloom`。
+
 ```
-agentscope-prd-platform/            父 POM：依赖管理、插件、版本锁定
-├── workflow-domain                 状态机、聚合、守卫、领域事件（无 Spring Web / AgentScope 依赖）
-├── artifact-domain                 产物、版本、模板包、评审、专家咨询、决策、AgentRun、Outbox
-├── template-engine                 Markdown 解析、模板渲染、结构校验器、导出渲染
-├── workflow-application            命令用例、Agent 结果应用、后台任务编排
-├── persistence                     Flyway、JPA/JdbcClient 映射、查询模型
-├── agentscope-adapter              Agent 定义、上下文组装、事件转换
-├── agent-context-store             会话元数据、检查点、归档、恢复（平台自管部分）
-├── codex-connector                 Codex 调用、隔离、超时取消
-├── workbuddy-connector             PRD 编写/修订、专家咨询、半自动导入
-├── spring-ai-support               直连模型、RAG、pgvector、只读 MCP（配置开关）
-├── observability                   指标、链路、审计、脱敏
-├── web-api                         REST、SSE、权限、DTO
-└── platform-app                    可运行单体（装配各模块）
+prdloom-parent/                     父 POM：依赖管理、插件、版本锁定
+├── prdloom-workflow-domain         状态机、聚合、守卫、领域事件（无 Spring Web / AgentScope 依赖）
+├── prdloom-artifact-domain         产物、版本、模板包、评审、专家咨询、决策、AgentRun、Outbox
+├── prdloom-template-engine         Markdown 解析、模板渲染、结构校验器、导出渲染
+├── prdloom-workflow-application    命令用例、Agent 结果应用、后台任务编排
+├── prdloom-persistence             Flyway、JPA/JdbcClient 映射、查询模型
+├── prdloom-agentscope-adapter      Agent 定义、上下文组装、事件转换
+├── prdloom-agent-context-store     会话元数据、检查点、归档、恢复（平台自管部分）
+├── prdloom-codex-connector         Codex 调用、隔离、超时取消
+├── prdloom-workbuddy-connector     PRD 编写/修订、专家咨询、半自动导入
+├── prdloom-spring-ai-support       直连模型、RAG、pgvector、只读 MCP（配置开关）
+├── prdloom-observability           指标、链路、审计、脱敏
+├── prdloom-web-api                 REST、SSE、权限、DTO
+└── prdloom-app                     可运行单体（装配各模块）
 ```
 
-依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`platform-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
+依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`prdloom-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
 
 ## 6. 里程碑
 
 ### M0 工程底座与依赖基线（方案阶段一：技术验证）
 
-- 目标：建立可构建、可测试、版本锁定的工程骨架，并完成 D1 依赖基线验证。
+- 目标：建立可构建、可测试、版本锁定的工程骨架，并验证依赖基线可收敛。
 - 范围：
-  - git 仓库初始化、`.gitignore`、README、本计划与 `docs/adr/`。
-  - 父 POM：Java 17（`--release 17`）、Spring Boot BOM、AgentScope BOM、Spring AI BOM、Jackson/Reactor 显式锁定、maven-enforcer 依赖收敛、JUnit 5、JaCoCo。
-  - `platform-app` 空应用 + 健康检查端点。
-  - embedded-postgres 冒烟测试（无 Docker 环境下的集成测试底座）。
-  - D1 收敛验证结论写入 ADR-0001。
+  - 父 POM：Java 17（`--release 17`）、BOM 导入（Spring AI、AgentScope、Spring Boot）、插件版本锁定、maven-enforcer（依赖收敛）、JaCoCo 报告。
+  - `prdloom-app` 空应用 + Actuator 健康检查。
+  - Flyway 基线迁移（业务 schema `prdloom`）。
+  - embedded-postgres 集成测试底座（无 Docker 环境）。
+  - `dependency-audit` profile：一次性解析 AgentScope 与 Spring AI 依赖树，验证 BOM 收敛。
+  - `docker-compose.yml`：本地开发数据库。
+  - ADR-0001 记录依赖基线决策。
 - 验收：
   - `mvn -B verify` 在 JDK 17 下通过。
-  - enforcer 依赖收敛规则通过，`dependency:tree` 无未声明的版本冲突。
-  - 空应用可启动，健康检查测试通过。
-  - embedded-postgres 能启动并执行一条 Flyway 迁移。
+  - enforcer 依赖收敛规则通过。
+  - 应用可启动，`/actuator/health` 返回 `UP`。
+  - embedded-postgres 能启动并执行 Flyway 基线迁移。
 - 不做：任何业务领域代码、业务表、Agent 接入。
 
 ### M1 工作流领域内核（阶段二）
@@ -108,11 +102,11 @@ agentscope-prd-platform/            父 POM：依赖管理、插件、版本锁�
   - `WorkflowInstance` 聚合：当前状态、当前输入版本、循环计数、乐观锁版本、失败与取消信息。
   - 守卫：三轮自动修订上限、冻结前置条件、验收门禁、非法迁移拒绝、版本冲突检测。
   - 只追加领域事件；"重启后可重建状态"的恢复方法。
-- 交付物：`workflow-domain` 模块 + 单元测试 + 状态迁移表文档。
+- 交付物：`prdloom-workflow-domain` 模块 + 单元测试 + 状态迁移表文档。
 - 验收：
   - 测试覆盖全部合法迁移、全部非法迁移被拒绝、三轮上限、取消、失败与重试、乐观锁冲突。
   - 模块依赖中不出现 Spring Web / Spring Data / AgentScope / Spring AI。
-  - 行覆盖率 ≥ 85%。
+  - 行覆盖率 ≥ 85%（JaCoCo check 从本里程碑启用）。
 - 不做：持久化、API、Agent 调用。
 
 ### M2 产物与模板领域（阶段二）
@@ -198,7 +192,7 @@ agentscope-prd-platform/            父 POM：依赖管理、插件、版本锁�
 - 目标：方案 §7.8 导出与 §14.3 工作台。
 - 范围：
   - Markdown 导出器（允许列表渲染、可追溯版本信息、不含内部过程产物）；评审摘要单独导出。
-  - 三栏工作台前端：阶段流程、中栏产物与对话、决策收件箱；SSE 去重与补取。
+  - 三栏工作台前端（React + TypeScript + Vite）：阶段流程、中栏产物与对话、决策收件箱；SSE 去重与补取。
 - 验收：导出文件干净且记录需求版本、模板版本、PRD 版本、导出时间；不含内部讨论与未批准意见；前端断线重连后状态一致；"自动处理 / 等待用户 / 技术失败"三种状态可区分。
 - 不做：Spring AI 能力。
 
@@ -252,24 +246,26 @@ flowchart LR
 
 | 风险 | 影响 | 应对 |
 | --- | --- | --- |
-| Spring Boot 3.x 与 AgentScope BOM（Boot 4 / Jackson 2.21）不一致 | 依赖冲突或运行期不兼容 | M0 收敛验证；不引入 agentscope starter；必要时切 Boot 4 并修订方案（D1） |
-| 无 Docker | 无法用 Testcontainers | embedded-postgres 做集成测试；pgvector 相关测试延后到 M10，必要时用专用镜像或测试替身 |
+| AgentScope 2.0.5 与 Boot 4.2.1 / reactor 2026.0.1 的运行期兼容性 | Agent 运行或上下文持久化异常 | M0 只锁版本并做依赖树审计；M6 用真实用例验证，不通过则固定 reactor 版本或升级 AgentScope |
+| 无 Docker | 无法用 Testcontainers，也无法本地验证 pgvector | embedded-postgres 做集成测试；pgvector 相关测试延后到 M10，用专用镜像或测试替身 |
 | Codex / WorkBuddy 接口未知 | 影响自动化程度 | 端口 + Fake + 标准交接包；连接器隔离（M5、M8） |
 | 需求范围大、里程碑多 | 交付周期长 | 严格一次一个里程碑，先闭环再增强 |
 | 上下文领先于正式产物 | 恢复出错误内容 | 检查点绑定产物版本、孤立轮次回退（M6） |
+| Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
 ## 10. 下一步（M0 任务清单）
 
-1. 初始化 git 仓库、`.gitignore`、README、本计划入库。
-2. 父 POM：Java 17、Spring Boot BOM、AgentScope BOM、Spring AI BOM、Jackson/Reactor 锁定、enforcer、JaCoCo。
-3. `platform-app` 空应用与健康检查测试。
-4. embedded-postgres 冒烟测试与 Flyway 基线迁移。
-5. D1 依赖收敛验证，结论写入 `docs/adr/ADR-0001-依赖基线.md`。
-6. 合并并打 tag `M0`。
+1. 父 POM：Java 17、BOM 导入（Spring AI → AgentScope → Spring Boot）、插件版本锁定、enforcer、JaCoCo。
+2. `prdloom-app`：启动类、`application.yml`、Actuator 健康检查、Flyway 基线迁移。
+3. 测试：上下文加载 + 健康检查 + embedded-postgres 上执行 Flyway 迁移。
+4. `dependency-audit` profile 审计 AgentScope 与 Spring AI 依赖树。
+5. `docker-compose.yml` 本地开发数据库。
+6. `mvn -B verify` 通过后合并并打 tag `M0`。
 
 ## 11. 变更记录
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
 | v1.0 | 2026-12-21 | 初版，依据技术方案 v0.3 与本机环境实测结果编制 |
+| v1.1 | 2026-12-21 | 确认 D1–D4：Boot 4.2.1 + Spring AI 2.1.1 + AgentScope 2.0.5、本地仓库先行、前端 React + TS + Vite；项目定名 PrdLoom（织需），模块与包名统一为 `prdloom-*` / `io.prdloom` |
