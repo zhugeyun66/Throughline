@@ -135,11 +135,11 @@ M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的
 - 验收：相同输入渲染结果逐字一致（哈希相同）；每类结构缺陷都有确定结果与可读定位；校验器不调用任何模型。
 - 不做：内容质量判断。
 
-### M4 持久化、Outbox 与事件流（阶段二）
+### M4 持久化、Outbox 与事件流（阶段二）— 已完成，tag `M4`
 
 - 目标：方案 §12"事务内迁移 + Outbox 异步"与 §14.2 事件序号补取。
 - 范围：
-  - Flyway 迁移（业务 schema；`agentscope_runtime` 独立 schema、独立数据源与连接池配置）。
+  - Flyway 迁移（业务 schema `throughline` 的全部表；`agentscope_runtime` schema 已在 V2 创建，独立数据源与连接池配置随 M6 的上下文表一起落实）。
   - 聚合映射（Spring Data JPA）+ 查询模型（JdbcClient）；乐观锁。
   - `OutboxEvent` 表 + Worker 租约领取（租约超时回收、幂等键）。
   - 工作流事件表 + SSE 推送 + 断线按序号补取。
@@ -257,14 +257,14 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M4 任务清单）
+## 10. 下一步（M5 任务清单）
 
-1. 从 `main` 切出 `milestone/M4-persistence-outbox`，创建 `throughline-persistence` 模块（依赖三个领域模块 + Spring Data JPA / JdbcClient / Flyway）。
-2. Flyway 迁移：业务 schema `throughline` 的表（工作流实例与事件、产物与修订、需求条目、评审问题、专家咨询、决策、AgentRun、Outbox）；`agentscope_runtime` 使用独立 schema、独立数据源与连接池配置（表结构在 M6 落实）。
-3. 聚合映射（Spring Data JPA）与查询模型（JdbcClient）；乐观锁；不可变修订只追加。
-4. Outbox 表 + Worker 租约领取（租约超时回收、幂等键）；工作流事件表 + SSE 推送 + 断线按序号补取。
-5. embedded-postgres 集成测试：迁移、产物版本与循环计数同事务提交；Worker 重复消费不产生重复产物；SSE 重连补取无缺口无重复；重启后循环计数与任务续跑正确。
-6. `mvn -B verify` 通过后合并并打 tag `M4`。
+1. 从 `main` 切出 `milestone/M5-agent-ports`，创建 `throughline-workflow-application` 模块（端口、输入包、输出契约、上下文组装器与可回放 Fake 适配器）。
+2. 五个角色端口：`RequirementAnalyst`、`ProductDesignAdvisor`、`PrdAuthor`、`PrdReviewer`、`ProductExpert`，每个端口声明输入包（最小必要上下文）与输出契约。
+3. 版本化 JSON Schema 契约与校验；格式不合格时只重试当前 Agent 步骤、不推进工作流。
+4. 上下文组装器：需求分析可读澄清问答；评审只读冻结需求、模板、PRD 与已批准决策，不继承作者上下文与未批准专家意见（编写/评审隔离）。
+5. 可回放 Fake 适配器（Codex / WorkBuddy 各角色），端到端跑通：澄清 → 冻结 → 编写 → 专家咨询 → 结构校验（M3）→ 评审 → 修订 → 复查 → 验收 → 导出，并落库（M4）。
+6. `mvn -B verify` 通过后合并并打 tag `M5`。
 ## 11. 变更记录
 
 | 版本 | 日期 | 说明 |
@@ -278,3 +278,4 @@ flowchart LR
 | v1.6 | 2026-12-21 | M1.1 补丁：失败边放宽为任意非终态（仅 SYSTEM），新增自动失败重试上限（默认 3，人工可越过留痕），确认模板版本在工作流内不可变、导出失败保持 ACCEPTANCE_READY；90 个单元测试 |
 | v1.7 | 2026-12-21 | M2 完成：产物与版本、需求基线与条目、模板包、评审问题、专家咨询、决策、AgentRun、Outbox，以及冻结就绪 / 验收条件 / 基线变更影响分析；99 个单元测试、行覆盖率 99.68%；下一步进入 M3 |
 | v1.8 | 2026-12-21 | M3 完成：Markdown 解析、结构化渲染、导入外壳规范化、确定性结构校验（25 类问题编码）与金样测试；56 个单元测试、行覆盖率 99.75%；约定写入 `docs/prd-markdown-conventions.md`；下一步进入 M4 |
+| v1.9 | 2026-12-21 | M4 完成：业务 schema V2 迁移（11 张表 + `agentscope_runtime` schema）、工作流 JPA 乐观锁与行锁、产物/事件/Outbox/其余聚合仓库、事务内迁移+Outbox+产物版本、租约 Worker、按序号补取；28 个集成测试；新增 `.gitattributes` 统一 LF；下一步进入 M5 |

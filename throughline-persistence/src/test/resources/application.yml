@@ -1,0 +1,14 @@
+spring:
+  flyway:
+    enabled: true
+    schemas: throughline
+    default-schema: throughline
+    create-schemas: true
+    locations: classpath:db/migration
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  datasource:
+    hikari:
+      maximum-pool-size: 6
