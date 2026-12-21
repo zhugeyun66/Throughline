@@ -13,6 +13,7 @@
   <description>多 Agent 软件研发全流程协作平台</description>
 
   <modules>
+    <module>throughline-workflow-domain</module>
     <module>throughline-app</module>
   </modules>
 
