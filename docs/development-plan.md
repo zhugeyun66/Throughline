@@ -72,7 +72,7 @@ throughline-parent/                     父 POM：依赖管理、插件、版本
 └── throughline-app                     可运行单体（装配各模块）
 ```
 
-依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`artifact-domain → workflow-domain`（复用冻结就绪与验收条件值对象）；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`throughline-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
+依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`artifact-domain → workflow-domain`（复用冻结就绪与验收条件值对象）；`template-engine → artifact-domain`（复用模板包类型）；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`throughline-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
 
 ## 6. 里程碑
 
@@ -124,7 +124,7 @@ M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的
 - 验收：冻结与验收门禁正反例测试；版本不可变与哈希一致性测试；基线变更影响分析测试。
 - 不做：Markdown 解析、数据库映射。
 
-### M3 模板引擎与确定性校验（阶段二）
+### M3 模板引擎与确定性校验（阶段二）— 已完成，tag `M3`
 
 - 目标：方案 §8 模板包与 §7.5 结构检查的确定性实现。
 - 范围：
@@ -257,15 +257,14 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M3 任务清单）
+## 10. 下一步（M4 任务清单）
 
-1. 从 `main` 切出 `milestone/M3-template-engine`，创建 `throughline-template-engine` 模块（依赖 `artifact-domain`，不依赖 Spring Web / AgentScope / Spring AI）。
-2. Markdown 解析：标题层级、章节键定位、编号与引用提取；文档只作为数据，不执行其中任何指令。
-3. 结构化模式渲染：平台渲染模板外壳，按 `sectionKey` 组装 WorkBuddy 返回的章节内容；导入模式只规范化外壳，不改写业务内容。
-4. 结构校验器（确定性程序，不调用模型）：模板版本与哈希、必备章节齐全与顺序、条件章节"不适用 + 原因"、功能条目字段、编号重复与引用有效性、Markdown 可解析性与异常嵌入内容。
-5. 金样测试：相同输入渲染结果逐字一致（哈希相同）；每类结构缺陷都有确定结果与可读定位。
-6. 校验器按工作流快照的模板版本取模板（M1.1 约定），不能按项目当前版本。
-7. JaCoCo 行覆盖率 ≥ 85%，依赖树保持纯净；`mvn -B verify` 通过后合并并打 tag `M3`。
+1. 从 `main` 切出 `milestone/M4-persistence-outbox`，创建 `throughline-persistence` 模块（依赖三个领域模块 + Spring Data JPA / JdbcClient / Flyway）。
+2. Flyway 迁移：业务 schema `throughline` 的表（工作流实例与事件、产物与修订、需求条目、评审问题、专家咨询、决策、AgentRun、Outbox）；`agentscope_runtime` 使用独立 schema、独立数据源与连接池配置（表结构在 M6 落实）。
+3. 聚合映射（Spring Data JPA）与查询模型（JdbcClient）；乐观锁；不可变修订只追加。
+4. Outbox 表 + Worker 租约领取（租约超时回收、幂等键）；工作流事件表 + SSE 推送 + 断线按序号补取。
+5. embedded-postgres 集成测试：迁移、产物版本与循环计数同事务提交；Worker 重复消费不产生重复产物；SSE 重连补取无缺口无重复；重启后循环计数与任务续跑正确。
+6. `mvn -B verify` 通过后合并并打 tag `M4`。
 ## 11. 变更记录
 
 | 版本 | 日期 | 说明 |
@@ -278,3 +277,4 @@ flowchart LR
 | v1.5 | 2026-12-21 | M1 完成：工作流状态机、迁移表、守卫与循环上限、快照重建，78 个单元测试、行覆盖率 99.22%；状态迁移表文档 `docs/state-machine.md` 与代码由测试保持一致；下一步进入 M2 |
 | v1.6 | 2026-12-21 | M1.1 补丁：失败边放宽为任意非终态（仅 SYSTEM），新增自动失败重试上限（默认 3，人工可越过留痕），确认模板版本在工作流内不可变、导出失败保持 ACCEPTANCE_READY；90 个单元测试 |
 | v1.7 | 2026-12-21 | M2 完成：产物与版本、需求基线与条目、模板包、评审问题、专家咨询、决策、AgentRun、Outbox，以及冻结就绪 / 验收条件 / 基线变更影响分析；99 个单元测试、行覆盖率 99.68%；下一步进入 M3 |
+| v1.8 | 2026-12-21 | M3 完成：Markdown 解析、结构化渲染、导入外壳规范化、确定性结构校验（25 类问题编码）与金样测试；56 个单元测试、行覆盖率 99.75%；约定写入 `docs/prd-markdown-conventions.md`；下一步进入 M4 |
