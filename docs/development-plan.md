@@ -25,7 +25,7 @@
 | JDK | 本机有 17.0.2 / 21 / 25，`JAVA_HOME` 默认指向 25 | 构建统一使用 JDK 17（`--release 17`） |
 | 构建工具 | Maven 3.9.16，无 Gradle | Maven 多模块 + BOM 锁版本 |
 | Maven Central | 可达 | 依赖可正常下载 |
-| Docker | 未安装 | 集成测试不使用 Testcontainers，改用 `io.zonky.test:embedded-postgres` |
+| Docker | 未安装 | 集成测试不使用 Testcontainers，改用 `io.zonky.test:embedded-postgres`，PostgreSQL 二进制固定为 17.12.0（详见 ADR-0001） |
 | 本地 PostgreSQL | 未安装，5432 未监听 | 提供 `docker-compose.yml` 供本地开发；测试用 embedded-postgres |
 | Spring Boot | 4.x 正式版到 4.2.1；Spring AI 2.1.1 的 starter 直接依赖 Boot 4.2.1 | 采用 **4.2.1**（用户决策：Boot 4.0 以上） |
 | Spring AI | 2.1.1（对应 Boot 4.2.1） | 采用 **2.1.1**（用户决策） |
@@ -75,7 +75,7 @@ prdloom-parent/                     父 POM：依赖管理、插件、版本锁�
 
 ## 6. 里程碑
 
-### M0 工程底座与依赖基线（方案阶段一：技术验证）
+### M0 工程底座与依赖基线（方案阶段一：技术验证）— 已完成，tag `M0`
 
 - 目标：建立可构建、可测试、版本锁定的工程骨架，并验证依赖基线可收敛。
 - 范围：
@@ -254,18 +254,19 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M0 任务清单）
+## 10. 下一步（M1 任务清单）
 
-1. 父 POM：Java 17、BOM 导入（Spring AI → AgentScope → Spring Boot）、插件版本锁定、enforcer、JaCoCo。
-2. `prdloom-app`：启动类、`application.yml`、Actuator 健康检查、Flyway 基线迁移。
-3. 测试：上下文加载 + 健康检查 + embedded-postgres 上执行 Flyway 迁移。
-4. `dependency-audit` profile 审计 AgentScope 与 Spring AI 依赖树。
-5. `docker-compose.yml` 本地开发数据库。
-6. `mvn -B verify` 通过后合并并打 tag `M0`。
-
+1. 从 `main` 切出 `milestone/M1-workflow-domain`，创建 `prdloom-workflow-domain` 模块（不依赖 Spring Web / Spring Data / AgentScope / Spring AI）。
+2. 实现 `WorkflowState`（含 `FAILED`、`CANCELLED`）、`WorkflowCommand`、`ActorRole` 与迁移定义表（触发命令、前置守卫、后置动作、允许角色）。
+3. 实现 `WorkflowInstance` 聚合：当前状态、当前输入版本、循环计数、乐观锁版本、失败与取消信息；只追加领域事件与状态重建方法。
+4. 实现守卫：三轮自动修订上限、冻结前置条件、验收门禁、非法迁移拒绝、版本冲突检测。
+5. 单元测试覆盖全部合法迁移、非法迁移、三轮上限、取消、失败与重试、乐观锁冲突。
+6. 启用 JaCoCo `check`（行覆盖率 ≥ 85%）。
+7. 输出状态迁移表文档，`mvn -B verify` 通过后合并并打 tag `M1`。
 ## 11. 变更记录
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
 | v1.0 | 2026-12-21 | 初版，依据技术方案 v0.3 与本机环境实测结果编制 |
 | v1.1 | 2026-12-21 | 确认 D1–D4：Boot 4.2.1 + Spring AI 2.1.1 + AgentScope 2.0.5、本地仓库先行、前端 React + TS + Vite；项目定名 PrdLoom（织需），模块与包名统一为 `prdloom-*` / `io.prdloom` |
+| v1.2 | 2026-12-21 | M0 完成：工程骨架、依赖基线与审计结论记录到 ADR-0001；下一步进入 M1 |

@@ -1,0 +1,23 @@
+# 本地开发数据库。自动化测试使用 embedded-postgres，不需要 Docker。
+# 使用 pgvector 镜像是为了 M10 的知识检索无需再迁移数据卷。
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: prdloom-postgres
+    environment:
+      POSTGRES_DB: prdloom
+      POSTGRES_USER: prdloom
+      POSTGRES_PASSWORD: prdloom
+    ports:
+      - "5432:5432"
+    volumes:
+      - prdloom-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prdloom -d prdloom"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  prdloom-pgdata:
