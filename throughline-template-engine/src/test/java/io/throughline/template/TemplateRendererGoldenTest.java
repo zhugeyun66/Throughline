@@ -36,7 +36,8 @@ class TemplateRendererGoldenTest {
     private String readGolden() throws IOException {
         try (InputStream input = getClass().getResourceAsStream("/golden/structured-prd.md")) {
             assertThat(input).isNotNull();
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            // 金样文件可能被 Windows 检出为 CRLF，比较前统一为 LF
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
         }
     }
 }
