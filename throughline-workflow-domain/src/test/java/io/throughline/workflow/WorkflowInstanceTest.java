@@ -3,6 +3,10 @@ package io.throughline.workflow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -132,6 +136,8 @@ class WorkflowInstanceTest {
         WorkflowDriver exported = WorkflowDriver.started().toExported();
         assertThatThrownBy(() -> exported.send(WorkflowCommandType.CANCEL_WORKFLOW, ActorRole.PROJECT_MEMBER, "不再需要"))
                 .isInstanceOf(IllegalTransitionException.class);
+        assertThatThrownBy(() -> exported.fail(ActorRole.SYSTEM, "LATE_FAILURE", "终态后失败"))
+                .isInstanceOf(IllegalTransitionException.class);
 
         WorkflowDriver cancelled = WorkflowDriver.started();
         cancelled.send(WorkflowCommandType.CANCEL_WORKFLOW, ActorRole.PROJECT_MEMBER, "需求取消");
@@ -165,6 +171,34 @@ class WorkflowInstanceTest {
     }
 
     @Test
+    void failureIsAllowedFromAnyNonTerminalState() {
+        WorkflowDriver clarifying = WorkflowDriver.started();
+        clarifying.fail(ActorRole.SYSTEM, "CODEX_UNAVAILABLE", "Codex 连接器不可用");
+        assertThat(clarifying.state()).isEqualTo(WorkflowState.FAILED);
+        assertThat(clarifying.instance().failedFromState()).isEqualTo(WorkflowState.REQUIREMENT_CLARIFYING);
+
+        WorkflowDriver waitingDecision = WorkflowDriver.started().toDrafting();
+        waitingDecision.consult(ActorRole.SYSTEM, ConsultationTrigger.PRE_DRAFT, "起草前会诊");
+        waitingDecision.send(WorkflowCommandType.RAISE_USER_DECISION, ActorRole.SYSTEM);
+        waitingDecision.fail(ActorRole.SYSTEM, "CONTEXT_STORE_UNAVAILABLE", "上下文存储不可写");
+        assertThat(waitingDecision.state()).isEqualTo(WorkflowState.FAILED);
+        assertThat(waitingDecision.instance().failedFromState()).isEqualTo(WorkflowState.WAITING_USER_DECISION);
+
+        assertThatThrownBy(() -> waitingDecision.fail(ActorRole.SYSTEM, "AGAIN", "已经在失败状态"))
+                .isInstanceOf(IllegalTransitionException.class);
+    }
+
+    @Test
+    void onlySystemCanFailWorkflow() {
+        WorkflowDriver driver = WorkflowDriver.started();
+
+        assertThatThrownBy(() -> driver.fail(ActorRole.PROJECT_MEMBER, "MANUAL", "人工标记失败"))
+                .isInstanceOf(UnauthorizedTransitionException.class);
+
+        assertThat(driver.state()).isEqualTo(WorkflowState.REQUIREMENT_CLARIFYING);
+    }
+
+    @Test
     void failRecordsSourceStateAndRetryRestoresIt() {
         WorkflowDriver driver = WorkflowDriver.started().toDrafting();
         driver.fail(ActorRole.SYSTEM, "AGENT_TIMEOUT", "Codex 调用超时");
@@ -188,7 +222,7 @@ class WorkflowInstanceTest {
     void retryRequiresRecordedFailureSource() {
         WorkflowSnapshot snapshot = new WorkflowSnapshot(
                 UUID.randomUUID(), "project-1", "TPL-v1.0", WorkflowState.FAILED, 4,
-                0, 0, 0, 0, 0, "REQ-v1.0", null, null, null, null, null, "cmd-4", 5);
+                0, 0, 0, 0, 0, 0, "REQ-v1.0", null, null, null, null, null, "cmd-4", 5);
         WorkflowDriver driver = WorkflowDriver.of(WorkflowInstance.rehydrate(snapshot), WorkflowDriver.POLICY);
 
         assertThatThrownBy(() -> driver.send(WorkflowCommandType.RETRY_FAILED_WORKFLOW, ActorRole.SYSTEM))
@@ -221,6 +255,17 @@ class WorkflowInstanceTest {
                         .isEqualTo("ACCEPTANCE_CONDITIONS_NOT_MET"));
 
         assertThat(driver.state()).isEqualTo(WorkflowState.PRD_REVIEWING);
+    }
+
+    @Test
+    void templateVersionIsImmutableForTheWholeWorkflow() throws Exception {
+        WorkflowDriver driver = WorkflowDriver.started().toExported();
+        assertThat(driver.instance().templateVersion()).isEqualTo(WorkflowDriver.TEMPLATE_VERSION);
+
+        Field field = WorkflowInstance.class.getDeclaredField("templateVersion");
+        assertThat(Modifier.isFinal(field.getModifiers())).isTrue();
+        assertThat(Arrays.stream(WorkflowInstance.class.getMethods()).map(Method::getName))
+                .doesNotContain("setTemplateVersion");
     }
 
     @Test

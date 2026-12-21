@@ -9,7 +9,8 @@ import java.util.Set;
 /**
  * 状态迁移定义表：每条迁移声明触发命令、来源状态、目标状态、允许角色、前置守卫和后置动作（技术方案 §6.1）。
  *
- * <p>来源状态为 {@code null} 表示任意非终态（目前只有取消）。目标状态为 {@code null} 表示由实例决定（失败重试回到失败来源状态）。
+ * <p>来源状态为 {@code null} 表示通配：任意非终态，且不在 {@code excludedSources} 中。
+ * 目标状态为 {@code null} 表示由实例决定（失败重试回到失败来源状态）。
  */
 public enum WorkflowTransition {
 
@@ -145,19 +146,13 @@ public enum WorkflowTransition {
             guardList(),
             actionList(WorkflowActions.recordExport())),
 
-    DRAFTING_FAILED(
+    /** 不可恢复的技术失败：任意非终态都可进入 FAILED，但已经在 FAILED 的流程不再重复置失败。 */
+    WORKFLOW_FAILED(
             WorkflowCommandType.FAIL_WORKFLOW,
-            WorkflowState.PRD_DRAFTING,
+            null,
             WorkflowState.FAILED,
             roleSet(ActorRole.SYSTEM),
-            guardList(),
-            actionList(WorkflowActions.recordFailure())),
-
-    REVIEW_FAILED(
-            WorkflowCommandType.FAIL_WORKFLOW,
-            WorkflowState.PRD_REVIEWING,
-            WorkflowState.FAILED,
-            roleSet(ActorRole.SYSTEM),
+            Set.of(WorkflowState.FAILED),
             guardList(),
             actionList(WorkflowActions.recordFailure())),
 
@@ -166,8 +161,8 @@ public enum WorkflowTransition {
             WorkflowState.FAILED,
             null,
             roleSet(ActorRole.SYSTEM, ActorRole.PROJECT_MEMBER),
-            guardList(WorkflowGuards.retryable()),
-            actionList(WorkflowActions.clearFailure())),
+            guardList(WorkflowGuards.retryable(), WorkflowGuards.automaticRetryAvailable()),
+            actionList(WorkflowActions.clearFailure(), WorkflowActions.countAutomaticFailureRetry())),
 
     WORKFLOW_CANCELLED(
             WorkflowCommandType.CANCEL_WORKFLOW,
@@ -181,11 +176,12 @@ public enum WorkflowTransition {
     private final WorkflowState from;
     private final WorkflowState to;
     private final Set<ActorRole> allowedRoles;
+    private final Set<WorkflowState> excludedSources;
     private final List<TransitionGuard> guards;
     private final List<TransitionAction> actions;
 
     WorkflowTransition(WorkflowCommandType commandType, WorkflowState from, WorkflowState to, Set<ActorRole> allowedRoles) {
-        this(commandType, from, to, allowedRoles, List.of(), List.of());
+        this(commandType, from, to, allowedRoles, Set.of(), List.of(), List.of());
     }
 
     WorkflowTransition(
@@ -195,10 +191,22 @@ public enum WorkflowTransition {
             Set<ActorRole> allowedRoles,
             List<TransitionGuard> guards,
             List<TransitionAction> actions) {
+        this(commandType, from, to, allowedRoles, Set.of(), guards, actions);
+    }
+
+    WorkflowTransition(
+            WorkflowCommandType commandType,
+            WorkflowState from,
+            WorkflowState to,
+            Set<ActorRole> allowedRoles,
+            Set<WorkflowState> excludedSources,
+            List<TransitionGuard> guards,
+            List<TransitionAction> actions) {
         this.commandType = Objects.requireNonNull(commandType, "commandType");
         this.from = from;
         this.to = to;
         this.allowedRoles = Set.copyOf(allowedRoles);
+        this.excludedSources = Set.copyOf(excludedSources);
         this.guards = List.copyOf(guards);
         this.actions = List.copyOf(actions);
     }
@@ -207,7 +215,7 @@ public enum WorkflowTransition {
     public static Optional<WorkflowTransition> find(WorkflowCommandType commandType, WorkflowState currentState) {
         return Arrays.stream(values())
                 .filter(transition -> transition.commandType == commandType)
-                .filter(transition -> transition.matches(currentState))
+                .filter(transition -> transition.acceptsSource(currentState))
                 .findFirst();
     }
 
@@ -215,7 +223,7 @@ public enum WorkflowTransition {
         return commandType;
     }
 
-    /** 来源状态；{@code null} 表示任意非终态。 */
+    /** 来源状态；{@code null} 表示通配。 */
     public WorkflowState from() {
         return from;
     }
@@ -227,6 +235,11 @@ public enum WorkflowTransition {
 
     public Set<ActorRole> allowedRoles() {
         return allowedRoles;
+    }
+
+    /** 通配来源时排除的状态。 */
+    public Set<WorkflowState> excludedSources() {
+        return excludedSources;
     }
 
     public List<TransitionGuard> guards() {
@@ -241,13 +254,17 @@ public enum WorkflowTransition {
         return from == null;
     }
 
+    /** 该迁移是否接受指定状态作为来源。 */
+    public boolean acceptsSource(WorkflowState currentState) {
+        if (from != null) {
+            return from == currentState;
+        }
+        return !currentState.isTerminal() && !excludedSources.contains(currentState);
+    }
+
     /** 解析实际目标状态：失败重试回到失败来源状态。 */
     public WorkflowState resolveTarget(WorkflowInstance instance) {
         return to != null ? to : instance.failedFromState();
-    }
-
-    private boolean matches(WorkflowState currentState) {
-        return from == null ? !currentState.isTerminal() : from == currentState;
     }
 
     private static Set<ActorRole> roleSet(ActorRole... roles) {

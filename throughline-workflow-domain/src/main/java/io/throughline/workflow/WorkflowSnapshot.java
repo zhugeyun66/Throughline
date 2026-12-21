@@ -5,7 +5,7 @@ import java.util.UUID;
 /**
  * 工作流实例的持久化快照，用于服务重启或切换 Worker 后重建聚合状态（技术方案 §12）。
  *
- * <p>循环计数与版本号都在快照中，重启后仍能正确执行轮次上限。
+ * <p>循环计数与版本号都在快照中，重启后仍能正确执行轮次上限。模板版本在创建时快照，整个流程内不可变。
  */
 public record WorkflowSnapshot(
         UUID id,
@@ -18,6 +18,7 @@ public record WorkflowSnapshot(
         int onDemandConsultations,
         int draftFixAttempts,
         int revisionFixAttempts,
+        int automaticFailureRetries,
         String boundBaselineVersion,
         WorkflowState failedFromState,
         String failureCode,
@@ -35,7 +36,8 @@ public record WorkflowSnapshot(
                 || autoConsultations < 0
                 || onDemandConsultations < 0
                 || draftFixAttempts < 0
-                || revisionFixAttempts < 0) {
+                || revisionFixAttempts < 0
+                || automaticFailureRetries < 0) {
             throw new IllegalArgumentException("循环计数不能为负数");
         }
     }

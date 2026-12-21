@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import io.throughline.workflow.WorkflowCommandType;
-import io.throughline.workflow.WorkflowState;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -18,7 +16,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class WorkflowTransitionTableTest {
 
-    /** 技术方案 §6 状态图中的全部迁移。 */
+    /** 技术方案 §6 状态图中的全部迁移（失败边在实现中放宽为通配，见 state-machine.md）。 */
     static Stream<Arguments> designTransitions() {
         return Stream.of(
                 arguments(WorkflowCommandType.REQUEST_CLARIFICATION,
@@ -71,9 +69,25 @@ class WorkflowTransitionTableTest {
         WorkflowTransition transition = WorkflowTransition.find(command, from).orElseThrow();
 
         assertThat(transition.commandType()).isEqualTo(command);
-        assertThat(transition.from()).isEqualTo(from);
         assertThat(transition.to()).isEqualTo(to);
-        assertThat(transition.isWildcardSource()).isFalse();
+        assertThat(transition.acceptsSource(from)).isTrue();
+    }
+
+    @Test
+    void failIsAllowedFromEveryNonTerminalStateExceptFailed() {
+        for (WorkflowState state : WorkflowState.values()) {
+            if (state.isTerminal() || state == WorkflowState.FAILED) {
+                assertThat(WorkflowTransition.find(WorkflowCommandType.FAIL_WORKFLOW, state))
+                        .as(state.name())
+                        .isEmpty();
+                continue;
+            }
+            WorkflowTransition transition =
+                    WorkflowTransition.find(WorkflowCommandType.FAIL_WORKFLOW, state).orElseThrow();
+            assertThat(transition.to()).isEqualTo(WorkflowState.FAILED);
+            assertThat(transition.allowedRoles()).containsExactly(ActorRole.SYSTEM);
+            assertThat(transition.excludedSources()).containsExactly(WorkflowState.FAILED);
+        }
     }
 
     @Test
@@ -115,10 +129,22 @@ class WorkflowTransitionTableTest {
     }
 
     @Test
-    void onlyCancelUsesWildcardSource() {
+    void wildcardSourceTransitionsAreCancelAndFail() {
         assertThat(Arrays.stream(WorkflowTransition.values()).filter(WorkflowTransition::isWildcardSource))
                 .extracting(WorkflowTransition::commandType)
-                .containsExactly(WorkflowCommandType.CANCEL_WORKFLOW);
+                .containsExactlyInAnyOrder(WorkflowCommandType.CANCEL_WORKFLOW, WorkflowCommandType.FAIL_WORKFLOW);
+    }
+
+    @Test
+    void cancelAcceptsEveryNonTerminalStateIncludingFailed() {
+        for (WorkflowState state : WorkflowState.values()) {
+            if (state.isTerminal()) {
+                continue;
+            }
+            assertThat(WorkflowTransition.find(WorkflowCommandType.CANCEL_WORKFLOW, state))
+                    .as(state.name())
+                    .isPresent();
+        }
     }
 
     @Test
