@@ -4,16 +4,16 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>io.prdloom</groupId>
-  <artifactId>prdloom-parent</artifactId>
+  <groupId>io.throughline</groupId>
+  <artifactId>throughline-parent</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
 
-  <name>PrdLoom</name>
-  <description>多 Agent 产品需求与 PRD 协作平台</description>
+  <name>Throughline</name>
+  <description>多 Agent 软件研发全流程协作平台</description>
 
   <modules>
-    <module>prdloom-app</module>
+    <module>throughline-app</module>
   </modules>
 
   <properties>

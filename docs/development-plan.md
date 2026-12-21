@@ -1,8 +1,8 @@
-# PrdLoom（织需）— 开发计划
+# Throughline（主线）— 开发计划
 
 | 项目 | 内容 |
 | --- | --- |
-| 项目名称 | PrdLoom（织需）—— 把多个 Agent 的需求线索织成一份干净、可追溯的标准 PRD |
+| 项目名称 | Throughline（主线）—— 覆盖需求、设计、开发、测试、运维部署的多 Agent 研发协作平台：让一条主线从原始需求贯穿到上线 |
 | 计划版本 | v1.1 |
 | 日期 | 2026-12-21 |
 | 依据 | `docs/multi-agent-prd-workflow-technical-design.md` v0.3、`docs/adr/ADR-0001-依赖基线.md` |
@@ -38,7 +38,7 @@
 | 编号 | 决策 | 说明 |
 | --- | --- | --- |
 | D1 | Spring Boot 4.2.1 + Spring AI 2.1.1 + AgentScope 2.0.5，JDK 17 | 与 AgentScope 官方 BOM 同一大版本；BOM 导入顺序 `spring-ai-bom` → `agentscope-bom` → `spring-boot-dependencies`。M0 不引入 `agentscope-spring-boot-starter`，是否使用留到 M6 依据验证结果决定。技术方案 §4 的"Boot 3.x"基线由 ADR-0001 取代 |
-| D2 | 仓库先本地管理，后期推送 GitHub | 里程碑合并到 `main` 并打 tag；远程地址确定后再加 `origin` |
+| D2 | 远程仓库：https://github.com/zhugeyun66/Throughline.git | 已配置 `origin`；里程碑合并到 `main` 并打 tag；是否推送由项目负责人确认 |
 | D3 | 前端工作台：React + TypeScript + Vite | M9 启动前最终确认，不影响后端里程碑 |
 | D4 | Codex / WorkBuddy 接入形态待阶段一技术验证 | 结论前 M5 用 Fake 适配器 + 标准交接包跑通闭环 |
 
@@ -52,26 +52,26 @@
 
 ## 5. 工程结构（Maven 多模块，按里程碑增量加入）
 
-坐标：`io.prdloom` / `prdloom-parent` / 版本 `0.1.0-SNAPSHOT`；Java 包根 `io.prdloom`。
+坐标：`io.throughline` / `throughline-parent` / 版本 `0.1.0-SNAPSHOT`；Java 包根 `io.throughline`。
 
 ```
-prdloom-parent/                     父 POM：依赖管理、插件、版本锁定
-├── prdloom-workflow-domain         状态机、聚合、守卫、领域事件（无 Spring Web / AgentScope 依赖）
-├── prdloom-artifact-domain         产物、版本、模板包、评审、专家咨询、决策、AgentRun、Outbox
-├── prdloom-template-engine         Markdown 解析、模板渲染、结构校验器、导出渲染
-├── prdloom-workflow-application    命令用例、Agent 结果应用、后台任务编排
-├── prdloom-persistence             Flyway、JPA/JdbcClient 映射、查询模型
-├── prdloom-agentscope-adapter      Agent 定义、上下文组装、事件转换
-├── prdloom-agent-context-store     会话元数据、检查点、归档、恢复（平台自管部分）
-├── prdloom-codex-connector         Codex 调用、隔离、超时取消
-├── prdloom-workbuddy-connector     PRD 编写/修订、专家咨询、半自动导入
-├── prdloom-spring-ai-support       直连模型、RAG、pgvector、只读 MCP（配置开关）
-├── prdloom-observability           指标、链路、审计、脱敏
-├── prdloom-web-api                 REST、SSE、权限、DTO
-└── prdloom-app                     可运行单体（装配各模块）
+throughline-parent/                     父 POM：依赖管理、插件、版本锁定
+├── throughline-workflow-domain         状态机、聚合、守卫、领域事件（无 Spring Web / AgentScope 依赖）
+├── throughline-artifact-domain         产物、版本、模板包、评审、专家咨询、决策、AgentRun、Outbox
+├── throughline-template-engine         Markdown 解析、模板渲染、结构校验器、导出渲染
+├── throughline-workflow-application    命令用例、Agent 结果应用、后台任务编排
+├── throughline-persistence             Flyway、JPA/JdbcClient 映射、查询模型
+├── throughline-agentscope-adapter      Agent 定义、上下文组装、事件转换
+├── throughline-agent-context-store     会话元数据、检查点、归档、恢复（平台自管部分）
+├── throughline-codex-connector         Codex 调用、隔离、超时取消
+├── throughline-workbuddy-connector     PRD 编写/修订、专家咨询、半自动导入
+├── throughline-spring-ai-support       直连模型、RAG、pgvector、只读 MCP（配置开关）
+├── throughline-observability           指标、链路、审计、脱敏
+├── throughline-web-api                 REST、SSE、权限、DTO
+└── throughline-app                     可运行单体（装配各模块）
 ```
 
-依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`prdloom-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
+依赖方向：`web-api → workflow-application → {workflow-domain, artifact-domain, template-engine}`；`persistence`、`*-adapter`、`*-connector`、`spring-ai-support` 只实现领域端口，领域不反向依赖它们；`throughline-app` 只做装配。模块在对应里程碑开始时才创建，避免空壳。
 
 ## 6. 里程碑
 
@@ -80,8 +80,8 @@ prdloom-parent/                     父 POM：依赖管理、插件、版本锁�
 - 目标：建立可构建、可测试、版本锁定的工程骨架，并验证依赖基线可收敛。
 - 范围：
   - 父 POM：Java 17（`--release 17`）、BOM 导入（Spring AI、AgentScope、Spring Boot）、插件版本锁定、maven-enforcer（依赖收敛）、JaCoCo 报告。
-  - `prdloom-app` 空应用 + Actuator 健康检查。
-  - Flyway 基线迁移（业务 schema `prdloom`）。
+  - `throughline-app` 空应用 + Actuator 健康检查。
+  - Flyway 基线迁移（业务 schema `throughline`）。
   - embedded-postgres 集成测试底座（无 Docker 环境）。
   - `dependency-audit` profile：一次性解析 AgentScope 与 Spring AI 依赖树，验证 BOM 收敛。
   - `docker-compose.yml`：本地开发数据库。
@@ -102,7 +102,7 @@ prdloom-parent/                     父 POM：依赖管理、插件、版本锁�
   - `WorkflowInstance` 聚合：当前状态、当前输入版本、循环计数、乐观锁版本、失败与取消信息。
   - 守卫：三轮自动修订上限、冻结前置条件、验收门禁、非法迁移拒绝、版本冲突检测。
   - 只追加领域事件；"重启后可重建状态"的恢复方法。
-- 交付物：`prdloom-workflow-domain` 模块 + 单元测试 + 状态迁移表文档。
+- 交付物：`throughline-workflow-domain` 模块 + 单元测试 + 状态迁移表文档。
 - 验收：
   - 测试覆盖全部合法迁移、全部非法迁移被拒绝、三轮上限、取消、失败与重试、乐观锁冲突。
   - 模块依赖中不出现 Spring Web / Spring Data / AgentScope / Spring AI。
@@ -256,7 +256,7 @@ flowchart LR
 
 ## 10. 下一步（M1 任务清单）
 
-1. 从 `main` 切出 `milestone/M1-workflow-domain`，创建 `prdloom-workflow-domain` 模块（不依赖 Spring Web / Spring Data / AgentScope / Spring AI）。
+1. 从 `main` 切出 `milestone/M1-workflow-domain`，创建 `throughline-workflow-domain` 模块（不依赖 Spring Web / Spring Data / AgentScope / Spring AI）。
 2. 实现 `WorkflowState`（含 `FAILED`、`CANCELLED`）、`WorkflowCommand`、`ActorRole` 与迁移定义表（触发命令、前置守卫、后置动作、允许角色）。
 3. 实现 `WorkflowInstance` 聚合：当前状态、当前输入版本、循环计数、乐观锁版本、失败与取消信息；只追加领域事件与状态重建方法。
 4. 实现守卫：三轮自动修订上限、冻结前置条件、验收门禁、非法迁移拒绝、版本冲突检测。
@@ -268,5 +268,6 @@ flowchart LR
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
 | v1.0 | 2026-12-21 | 初版，依据技术方案 v0.3 与本机环境实测结果编制 |
-| v1.1 | 2026-12-21 | 确认 D1–D4：Boot 4.2.1 + Spring AI 2.1.1 + AgentScope 2.0.5、本地仓库先行、前端 React + TS + Vite；项目定名 PrdLoom（织需），模块与包名统一为 `prdloom-*` / `io.prdloom` |
+| v1.1 | 2026-12-21 | 确认 D1–D4：Boot 4.2.1 + Spring AI 2.1.1 + AgentScope 2.0.5、本地仓库先行、前端 React + TS + Vite；项目当时定名 PrdLoom（织需） |
 | v1.2 | 2026-12-21 | M0 完成：工程骨架、依赖基线与审计结论记录到 ADR-0001；下一步进入 M1 |
+| v1.3 | 2026-12-21 | 项目更名为 Throughline（主线），范围从 PRD 协作扩展到软件研发全流程（需求 → 设计 → 开发 → 测试 → 运维部署）；坐标与包名统一为 `throughline-*` / `io.throughline`；配置 GitHub 远程仓库。现有里程碑范围需按新范围复核（待确认） |

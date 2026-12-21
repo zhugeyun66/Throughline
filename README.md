@@ -1,13 +1,13 @@
-# PrdLoom（织需）
+# Throughline（主线）
 
-把多个 Agent 的需求线索，织成一份干净、可追溯的标准 PRD。
+覆盖需求、设计、开发、测试、运维部署的多 Agent 研发协作平台：让一条主线从原始需求贯穿到上线。
 
-从一段原始需求出发，经过需求澄清、需求基线确认、PRD 编写、独立评审和修订复查，最终得到一份符合组织标准模板的 Markdown PRD。
+当前实现范围以 [开发计划](docs/development-plan.md) 为准。计划按里程碑推进，一次一个。
 
 ## 文档
 
 - 技术方案：[`docs/multi-agent-prd-workflow-technical-design.md`](docs/multi-agent-prd-workflow-technical-design.md)
-- 开发计划：[`docs/development-plan.md`](docs/development-plan.md)（按里程碑推进，一次一个）
+- 开发计划：[`docs/development-plan.md`](docs/development-plan.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
 
 ## 技术基线
@@ -29,6 +29,10 @@ mvn -B verify
 - `main`：稳定分支，只接受里程碑分支合并。
 - `milestone/Mx-短名`：里程碑开发分支。
 - 提交信息遵循 Conventional Commits；里程碑合并后打 tag `Mx`。
+
+## 远程仓库
+
+`origin` → https://github.com/zhugeyun66/Throughline.git
 
 ## 当前进度
 

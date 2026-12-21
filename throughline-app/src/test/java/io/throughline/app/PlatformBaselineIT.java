@@ -1,4 +1,4 @@
-package io.prdloom.app;
+package io.throughline.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -56,12 +56,12 @@ class PlatformBaselineIT {
     void flywayBaselineMigrationIsApplied() {
         // 历史表中还会有一条 "<< Flyway Schema Creation >>" 记录（create-schemas 产生），这里只断言基线迁移本身。
         Integer baselineCount = jdbcTemplate.queryForObject(
-                "select count(*) from prdloom.flyway_schema_history where version = '1' and success = true",
+                "select count(*) from throughline.flyway_schema_history where version = '1' and success = true",
                 Integer.class);
         assertThat(baselineCount).isEqualTo(1);
 
         String milestone = jdbcTemplate.queryForObject(
-                "select bootstrap_val from prdloom.platform_bootstrap where bootstrap_key = 'milestone'", String.class);
+                "select bootstrap_val from throughline.platform_bootstrap where bootstrap_key = 'milestone'", String.class);
         assertThat(milestone).isEqualTo("M0");
     }
 
