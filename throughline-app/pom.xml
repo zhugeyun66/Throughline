@@ -31,6 +31,16 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
+      <groupId>io.throughline</groupId>
+      <artifactId>throughline-codex-connector</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.throughline</groupId>
+      <artifactId>throughline-workbuddy-connector</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>

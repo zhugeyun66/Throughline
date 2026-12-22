@@ -13,6 +13,7 @@
 - Agent 端口与输出契约：[`docs/agent-contracts.md`](docs/agent-contracts.md)
 - Agent 上下文存储与会话隔离：[`docs/agent-context-store.md`](docs/agent-context-store.md)
 - Web API、权限骨架与事件流：[`docs/web-api.md`](docs/web-api.md)
+- 外部 Agent 连接器：[`docs/external-connectors.md`](docs/external-connectors.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
 
 ## 技术基线

@@ -18,6 +18,9 @@ abstract class AbstractAgentContextIT {
     protected AgentSessionService service;
 
     @Autowired
+    protected AgentSessionRepository sessionRepository;
+
+    @Autowired
     protected JdbcTemplate jdbcTemplate;
 
     @DynamicPropertySource
