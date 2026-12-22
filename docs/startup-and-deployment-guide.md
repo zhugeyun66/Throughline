@@ -7,6 +7,7 @@
 
 | 路径 | 用途 |
 | --- | --- |
+| `.env` / `.env.example` | 本地运行配置（数据库连接、端口、成员身份等）；`.env` 已被 `.gitignore` 忽略，填写真实参数，`.env.example` 为模板 |
 | `scripts/db/00-create-role-and-database.sql` | 在已有 PostgreSQL 上创建应用账号与业务数据库 |
 | `scripts/db/01-init-schema-and-extensions.sql` | 连接目标库，创建 schema 与 pgvector 扩展 |
 | `scripts/db/02-verify-schema.sql` | 首次启动后核对 Flyway 迁移记录与表清单 |
@@ -167,25 +168,55 @@ psql -h <db-host> -p 5432 -U <app-user> -d throughline \
 > 不要手工创建业务表或修改 `flyway_schema_history`，否则 Flyway 校验会失败。
 > 若迁移中断/失败，先看启动日志定位失败 SQL，修复环境（权限、版本、扩展）后重启应用重试；必要时在开发环境清库重建。
 
-### 4. 构建与启动后端
+### 4. 配置 `.env`（本地配置参数）
 
-#### 方式 A：Windows PowerShell 一键脚本
+仓库根目录的 `.env` 用于填写本机运行参数，已被 `.gitignore` 忽略（不会提交）；模板为 `.env.example`：
+
+```bash
+cp .env.example .env   # 首次使用；仓库中通常已存在本地 .env，直接编辑即可
+```
+
+主要参数：
+
+| 变量 | 说明 | 示例 |
+| --- | --- | --- |
+| `THROUGHLINE_DB_URL` | JDBC 连接串 | `jdbc:postgresql://<db-host>:5432/throughline` |
+| `THROUGHLINE_DB_USER` / `THROUGHLINE_DB_PASSWORD` | 数据库账号与密码 | `throughline` / `<强密码>` |
+| `THROUGHLINE_AGENT_CONTEXT_DB_URL` / `_USER` / `_PASSWORD` | 上下文库独立实例时填写；默认复用业务库 | 可选 |
+| `THROUGHLINE_PORT` | HTTP 端口 | `8080` |
+| `THROUGHLINE_HANDOFF_ROOT` | 半自动交接包目录 | `./handoff` |
+| `THROUGHLINE_SECURITY_MEMBERS_0_*` / `_1_*` | 首版权限骨架成员（项目、操作人、角色） | `project-1` / `owner-1` / `PRODUCT_DECISION_MAKER` |
+| `THROUGHLINE_OBSERVABILITY_ENABLED` | 是否启用链路/限流/指标过滤器 | `true` |
+| `THROUGHLINE_AI_ENABLED` | Spring AI 可选增强总开关 | `false` |
+
+生效方式与优先级：
+
+- `scripts/start-local.ps1` 会自动加载 `.env` 并注入进程环境变量（不会打印变量值）；
+- 优先级：脚本命令行参数（如 `-DbUrl`） > 当前终端环境变量 > `.env` > `application.yml` 默认值；
+- 若终端里已经 `export`/`$env:` 了同名变量，会覆盖 `.env`，需要先清理该变量；
+- 直接使用 `java -jar` 启动时不会自动读取 `.env`，请通过环境变量注入或使用脚本启动；
+- 生产服务器使用 `/etc/throughline/throughline.env`（见 `deploy/throughline.env.example`），与本地 `.env` 分开管理。
+
+### 5. 构建与启动后端
+
+#### 方式 A：Windows 一键脚本
 
 ```powershell
-# 使用环境变量/application.yml 中的数据库配置启动
+# 自动读取根目录 .env（数据库、端口、成员配置）
 .\scripts\start-local.ps1
 
-# 或显式传入数据库连接（不在仓库保存密码）
-.\scripts\start-local.ps1 -DbUrl 'jdbc:postgresql://<db-host>:5432/throughline' `
+# 也可用命令行参数临时覆盖 .env（优先级最高）
+.\scripts\start-local.ps1 -SkipBuild -DbUrl 'jdbc:postgresql://<db-host>:5432/throughline' `
   -DbUser '<app-user>' -DbPassword '<强密码>' -Port 8080
 ```
 
 脚本行为：
 
-1. 若 `throughline-app/target/throughline-app-0.1.0-SNAPSHOT-exec.jar` 不存在（或未加 `-SkipBuild`），执行
+1. 读取仓库根目录 `.env`（可用 `-EnvFile` 指定其它路径），写入当前进程环境变量；
+2. 若 `throughline-app/target/throughline-app-0.1.0-SNAPSHOT-exec.jar` 不存在（或未加 `-SkipBuild`），执行
    `mvn -B -DskipTests package`（本地快速启动；正式验收请用 `mvn -B verify`）；
-2. 注入演示成员身份（`project-1` 下 `owner-1` 产品决策人、`member-1` 项目成员），默认会自动建表；
-3. 前台启动后端并打印访问地址与控制台日志，`Ctrl+C` 停止。
+3. 注入演示成员身份（默认 `project-1` 下 `owner-1` 产品决策人、`member-1` 项目成员，可用 `.env` 或参数覆盖）；
+4. 前台启动后端并打印访问地址与控制台日志，`Ctrl+C` 停止。
 
 > 脚本以本地文件方式运行，系统 PowerShell 执行策略若拦截，可先执行
 > `Set-ExecutionPolicy -Scope Process Bypass`（仅当前窗口生效）。
@@ -228,7 +259,7 @@ java -Dfile.encoding=UTF-8 -jar throughline-app\target\throughline-app-0.1.0-SNA
 > 请勿把真实数据库密码写入受版本控制的 `application.yml`；本机 `application.yml` 若已临时写死连接信息，
 > 提交前请还原为 `${THROUGHLINE_DB_URL:...}` 占位形式，或改用环境变量覆盖。
 
-### 5. 启动前端工作台（开发模式）
+### 6. 启动前端工作台（开发模式）
 
 ```bash
 cd throughline-workbench
@@ -243,7 +274,7 @@ npm run dev
 > 需启用连接器（`throughline.codex.enabled` / `throughline.workbuddy.enabled` 及 endpoint/transport 配置）
 > 或使用 Fake 适配器（自动化测试场景）来推进 Agent 步骤。默认情况下可验证创建、查询、健康与权限行为。
 
-### 6. 启动后的验证
+### 7. 启动后的验证
 
 ```bash
 # 健康检查（期望 {"status":"UP"}）
@@ -438,3 +469,4 @@ sudo systemctl start throughline
 | 429 `RATE_LIMITED` | 触发 `/api/**` 滑动窗口限流（默认 300 次/60 秒；prod profile 120）；调整 `throughline.observability.rate-limit.*` |
 | 工作台刷新 404 / 空白 | Nginx 未配置 `try_files $uri $uri/ /index.html`，或静态目录权限/路径不对 |
 | SSE 几分钟断开或延迟 | 代理未关闭缓冲或读超时过短；使用模板配置（`proxy_buffering off; proxy_read_timeout 3600s;`） |
+| 修改 `.env` 后配置没生效 | 当前终端已有同名环境变量（优先级更高，先清除或新开终端）；或命令行参数 `-DbUrl/-Port` 覆盖；或启动的是非脚本方式（`java -jar` 不读 `.env`）；或 `application.yml` 被写死为字面量连接串 |
