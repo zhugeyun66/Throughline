@@ -11,8 +11,8 @@ import io.throughline.application.task.AgentTaskType;
 import io.throughline.artifact.AgentRun;
 import io.throughline.artifact.ArtifactType;
 import io.throughline.artifact.ArtifactVersion;
-import io.throughline.workflow.ActorRole;
 import io.throughline.workflow.UnauthorizedTransitionException;
+import io.throughline.workflow.VersionConflictException;
 import io.throughline.workflow.WorkflowState;
 import java.util.List;
 import java.util.UUID;
@@ -32,8 +32,7 @@ class PrdClosedLoopTest {
         UUID workflowId = fixture.startAndClarify();
         assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.WAITING_BASELINE_CONFIRM);
 
-        fixture.requirementCommands.confirmBaseline(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "confirm-1", ClosedLoopFixture.NOW);
+        fixture.confirmBaseline(workflowId);
         fixture.store.drain(fixture.executor);
 
         assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.ACCEPTANCE_READY);
@@ -47,18 +46,20 @@ class PrdClosedLoopTest {
                 .allSatisfy(run -> assertThat(run.status()).isEqualTo(AgentRun.Status.SUCCEEDED));
 
         String exported = fixture.exportCommands.export(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "export-1", ClosedLoopFixture.NOW);
+                workflowId, ClosedLoopFixture.OWNER, fixture.version(workflowId), "export-1", ClosedLoopFixture.NOW);
 
         assertThat(exported).isEqualTo("PRD-v1.1");
         assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.EXPORTED);
         assertThat(fixture.instance(workflowId).exportedPrdVersion()).isEqualTo("PRD-v1.1");
+        assertThat(fixture.auditEntries)
+                .extracting(io.throughline.application.security.AuditEntry::action)
+                .containsExactly("CONFIRM_BASELINE", "EXPORT_PRD");
     }
 
     @Test
     void reviewInputCarriesPreviousFindingsAndStaysIsolated() {
         UUID workflowId = fixture.startAndClarify();
-        fixture.requirementCommands.confirmBaseline(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "confirm-1", ClosedLoopFixture.NOW);
+        fixture.confirmBaseline(workflowId);
         fixture.store.drain(fixture.executor);
 
         List<RecordedInvocation> reviews = fixture.agents.invocationsOf(AgentRun.Role.PRD_REVIEWER);
@@ -98,7 +99,7 @@ class PrdClosedLoopTest {
         UUID workflowId = fixture.startWorkflow();
 
         assertThatThrownBy(() -> fixture.exportCommands.export(
-                        workflowId, ActorRole.PRODUCT_DECISION_MAKER, "export-1", ClosedLoopFixture.NOW))
+                        workflowId, ClosedLoopFixture.OWNER, fixture.version(workflowId), "export-1", ClosedLoopFixture.NOW))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("只有满足验收条件后才能导出");
     }
@@ -108,20 +109,33 @@ class PrdClosedLoopTest {
         UUID workflowId = fixture.startAndClarify();
 
         assertThatThrownBy(() -> fixture.requirementCommands.confirmBaseline(
-                        workflowId, ActorRole.PROJECT_MEMBER, "confirm-1", ClosedLoopFixture.NOW))
+                        workflowId, ClosedLoopFixture.MEMBER, fixture.version(workflowId), "confirm-1", ClosedLoopFixture.NOW))
                 .isInstanceOf(UnauthorizedTransitionException.class);
 
         assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.WAITING_BASELINE_CONFIRM);
     }
 
     @Test
+    void staleExpectedVersionIsRejected() {
+        UUID workflowId = fixture.startAndClarify();
+        long current = fixture.version(workflowId);
+
+        assertThatThrownBy(() -> fixture.requirementCommands.confirmBaseline(
+                        workflowId, ClosedLoopFixture.OWNER, current - 1, "confirm-stale", ClosedLoopFixture.NOW))
+                .isInstanceOf(VersionConflictException.class);
+
+        assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.WAITING_BASELINE_CONFIRM);
+        assertThat(fixture.auditEntries).isEmpty();
+    }
+
+    @Test
     void onDemandConsultationDoesNotBreakTheLoop() {
         UUID workflowId = fixture.startAndClarify();
-        fixture.requirementCommands.confirmBaseline(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "confirm-1", ClosedLoopFixture.NOW);
+        fixture.confirmBaseline(workflowId);
 
         fixture.consultationCommands.requestOnDemandConsultation(
-                workflowId, "登录规则", "锁定时长如何设定？", ActorRole.PROJECT_MEMBER, "ondemand-1", ClosedLoopFixture.NOW);
+                workflowId, "登录规则", "锁定时长如何设定？", ClosedLoopFixture.MEMBER,
+                fixture.version(workflowId), "ondemand-1", ClosedLoopFixture.NOW);
         assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.EXPERT_CONSULTING);
 
         fixture.store.drain(fixture.executor);

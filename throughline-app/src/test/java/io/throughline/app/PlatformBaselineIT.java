@@ -42,9 +42,13 @@ class PlatformBaselineIT {
 
     @DynamicPropertySource
     static void registerDatasource(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl("postgres", "postgres"));
+        String url = POSTGRES.getJdbcUrl("postgres", "postgres");
+        registry.add("spring.datasource.url", () -> url);
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "postgres");
+        registry.add("throughline.agent-context.url", () -> url);
+        registry.add("throughline.agent-context.username", () -> "postgres");
+        registry.add("throughline.agent-context.password", () -> "postgres");
     }
 
     @AfterAll

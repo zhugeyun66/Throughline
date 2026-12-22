@@ -20,6 +20,7 @@
     <module>throughline-agent-context-store</module>
     <module>throughline-agentscope-adapter</module>
     <module>throughline-persistence</module>
+    <module>throughline-web-api</module>
     <module>throughline-app</module>
   </modules>
 

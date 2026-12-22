@@ -60,6 +60,11 @@ final class StubProjectState implements ProjectStatePort {
     }
 
     @Override
+    public List<ArtifactRevision> revisions(String projectId, ArtifactType type) {
+        return List.copyOf(artifacts.getOrDefault(projectId, Map.of()).getOrDefault(type, List.of()));
+    }
+
+    @Override
     public Optional<PrdCoverage> coverage(String projectId, ArtifactVersion prdVersion) {
         return Optional.empty();
     }

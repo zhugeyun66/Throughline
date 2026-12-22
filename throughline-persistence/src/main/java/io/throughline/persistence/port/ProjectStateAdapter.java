@@ -97,6 +97,12 @@ public class ProjectStateAdapter implements ProjectStatePort {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ArtifactRevision> revisions(String projectId, ArtifactType type) {
+        return artifactRepository.findRevisions(projectId, type);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<PrdCoverage> coverage(String projectId, ArtifactVersion prdVersion) {
         return coverageRepository.find(projectId, prdVersion);
     }

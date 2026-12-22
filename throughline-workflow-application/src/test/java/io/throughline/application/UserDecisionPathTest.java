@@ -28,8 +28,7 @@ class UserDecisionPathTest {
     @Test
     void expertAdviceIntroducingDecisionWaitsForUser() {
         UUID workflowId = fixture.startAndClarify();
-        fixture.requirementCommands.confirmBaseline(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "confirm-1", ClosedLoopFixture.NOW);
+        fixture.confirmBaseline(workflowId);
         fixture.store.drain(fixture.executor);
 
         assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.WAITING_USER_DECISION);
@@ -50,7 +49,8 @@ class UserDecisionPathTest {
         String decisionId = fixture.decisionCommands.pendingDecisions(workflowId).get(0).decisionId();
 
         fixture.decisionCommands.decide(
-                workflowId, decisionId, true, ActorRole.PRODUCT_DECISION_MAKER, "owner", "decide-1", ClosedLoopFixture.NOW);
+                workflowId, decisionId, true, ClosedLoopFixture.OWNER, fixture.version(workflowId),
+                "decide-1", ClosedLoopFixture.NOW);
         fixture.store.drain(fixture.executor);
 
         assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.WAITING_BASELINE_CONFIRM);
@@ -69,7 +69,8 @@ class UserDecisionPathTest {
         String decisionId = fixture.decisionCommands.pendingDecisions(workflowId).get(0).decisionId();
 
         fixture.decisionCommands.decide(
-                workflowId, decisionId, false, ActorRole.PRODUCT_DECISION_MAKER, "owner", "decide-1", ClosedLoopFixture.NOW);
+                workflowId, decisionId, false, ClosedLoopFixture.OWNER, fixture.version(workflowId),
+                "decide-1", ClosedLoopFixture.NOW);
 
         assertThat(fixture.store.consultations(ClosedLoopFixture.PROJECT_ID))
                 .singleElement()
@@ -86,7 +87,8 @@ class UserDecisionPathTest {
         String decisionId = fixture.decisionCommands.pendingDecisions(workflowId).get(0).decisionId();
 
         assertThatThrownBy(() -> fixture.decisionCommands.decide(
-                        workflowId, decisionId, true, ActorRole.PROJECT_MEMBER, "member", "decide-1", ClosedLoopFixture.NOW))
+                        workflowId, decisionId, true, ClosedLoopFixture.MEMBER, fixture.version(workflowId),
+                        "decide-1", ClosedLoopFixture.NOW))
                 .isInstanceOf(UnauthorizedTransitionException.class);
         assertThat(fixture.state(workflowId)).isEqualTo(WorkflowState.WAITING_USER_DECISION);
     }
@@ -96,15 +98,14 @@ class UserDecisionPathTest {
         UUID workflowId = reachUserDecision();
 
         assertThatThrownBy(() -> fixture.decisionCommands.decide(
-                        workflowId, "DEC-unknown", true, ActorRole.PRODUCT_DECISION_MAKER, "owner", "decide-1",
-                        ClosedLoopFixture.NOW))
+                        workflowId, "DEC-unknown", true, ClosedLoopFixture.OWNER, fixture.version(workflowId),
+                        "decide-1", ClosedLoopFixture.NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     private UUID reachUserDecision() {
         UUID workflowId = fixture.startAndClarify();
-        fixture.requirementCommands.confirmBaseline(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "confirm-1", ClosedLoopFixture.NOW);
+        fixture.confirmBaseline(workflowId);
         fixture.store.drain(fixture.executor);
         return workflowId;
     }

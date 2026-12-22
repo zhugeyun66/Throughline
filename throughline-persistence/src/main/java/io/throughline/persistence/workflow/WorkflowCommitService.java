@@ -1,5 +1,6 @@
 package io.throughline.persistence.workflow;
 
+import io.throughline.application.port.CommittedEventPublisher;
 import io.throughline.persistence.artifact.ArtifactRepository;
 import io.throughline.persistence.outbox.OutboxRepository;
 import io.throughline.workflow.ActorRole;
@@ -31,7 +32,7 @@ public class WorkflowCommitService {
     private final WorkflowEventStore eventStore;
     private final OutboxRepository outboxRepository;
     private final ArtifactRepository artifactRepository;
-    private final WorkflowEventPublisher publisher;
+    private final CommittedEventPublisher publisher;
 
     public WorkflowCommitService(
             WorkflowInstanceJpaRepository jpaRepository,
@@ -39,7 +40,7 @@ public class WorkflowCommitService {
             WorkflowEventStore eventStore,
             OutboxRepository outboxRepository,
             ArtifactRepository artifactRepository,
-            ObjectProvider<WorkflowEventPublisher> publisher) {
+            ObjectProvider<CommittedEventPublisher> publisher) {
         this.jpaRepository = jpaRepository;
         this.mapper = mapper;
         this.eventStore = eventStore;

@@ -33,6 +33,9 @@ public interface ProjectStatePort {
     /** 指定类型产物的最新修订。 */
     Optional<ArtifactRevision> latestRevision(String projectId, ArtifactType type);
 
+    /** 指定类型产物的全部修订，按创建顺序。 */
+    List<ArtifactRevision> revisions(String projectId, ArtifactType type);
+
     /** 指定 PRD 版本的覆盖关系。 */
     Optional<PrdCoverage> coverage(String projectId, ArtifactVersion prdVersion);
 

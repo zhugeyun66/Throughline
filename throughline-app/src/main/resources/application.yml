@@ -24,3 +24,14 @@ management:
       probes:
         enabled: true
       show-details: when-authorized
+
+throughline:
+  # Agent 运行上下文：独立 schema、独立迁移位置与独立连接池（技术方案 §9.4）。
+  agent-context:
+    url: ${THROUGHLINE_AGENT_CONTEXT_DB_URL:${THROUGHLINE_DB_URL:jdbc:postgresql://localhost:5432/throughline}}
+    username: ${THROUGHLINE_AGENT_CONTEXT_DB_USER:${THROUGHLINE_DB_USER:throughline}}
+    password: ${THROUGHLINE_AGENT_CONTEXT_DB_PASSWORD:${THROUGHLINE_DB_PASSWORD:throughline}}
+    max-pool-size: 4
+  # 权限骨架：默认拒绝，未列出的身份没有任何项目权限（技术方案 §15）。
+  security:
+    members: []
