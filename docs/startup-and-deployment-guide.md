@@ -191,10 +191,10 @@ cp .env.example .env   # 首次使用；仓库中通常已存在本地 .env，�
 
 生效方式与优先级：
 
-- `scripts/start-local.ps1` 会自动加载 `.env` 并注入进程环境变量（不会打印变量值）；
-- 优先级：脚本命令行参数（如 `-DbUrl`） > 当前终端环境变量 > `.env` > `application.yml` 默认值；
+- 应用内置 `DotEnvEnvironmentPostProcessor` 按 UTF-8 读取当前工作目录或上级目录的 `.env`（支持中文项目名/操作人，无需额外配置）；IDE 直接运行 `ThroughlineApplication` 或 `java -jar` 均生效；
+- `scripts/start-local.ps1` 也会读取 `.env` 并注入进程环境变量（不会打印变量值）；
+- 优先级：脚本命令行参数（如 `-DbUrl`） > 当前终端环境变量 / 系统属性 > `.env` > `application.yml` 默认值；
 - 若终端里已经 `export`/`$env:` 了同名变量，会覆盖 `.env`，需要先清理该变量；
-- 直接使用 `java -jar` 启动时不会自动读取 `.env`，请通过环境变量注入或使用脚本启动；
 - 生产服务器使用 `/etc/throughline/throughline.env`（见 `deploy/throughline.env.example`），与本地 `.env` 分开管理。
 
 ### 5. 构建与启动后端
@@ -469,4 +469,4 @@ sudo systemctl start throughline
 | 429 `RATE_LIMITED` | 触发 `/api/**` 滑动窗口限流（默认 300 次/60 秒；prod profile 120）；调整 `throughline.observability.rate-limit.*` |
 | 工作台刷新 404 / 空白 | Nginx 未配置 `try_files $uri $uri/ /index.html`，或静态目录权限/路径不对 |
 | SSE 几分钟断开或延迟 | 代理未关闭缓冲或读超时过短；使用模板配置（`proxy_buffering off; proxy_read_timeout 3600s;`） |
-| 修改 `.env` 后配置没生效 | 当前终端已有同名环境变量（优先级更高，先清除或新开终端）；或命令行参数 `-DbUrl/-Port` 覆盖；或启动的是非脚本方式（`java -jar` 不读 `.env`）；或 `application.yml` 被写死为字面量连接串 |
+| 修改 `.env` 后配置没生效 | `.env` 仅在应用启动时读取，修改后需重启后端；或当前终端/启动参数存在同名环境变量/命令行参数（优先级更高）；或工作目录及其上级目录找不到 `.env`；或 `application.yml` 被写死为字面量配置 |

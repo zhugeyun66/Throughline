@@ -1,6 +1,8 @@
 spring:
   application:
     name: throughline
+  # 本地 .env 由 DotEnvEnvironmentPostProcessor 以 UTF-8 自动读取（见 README / 启动指南）；
+  # 优先级：命令行参数 / 系统属性 / 进程环境变量 > .env > 本文件默认值。
   datasource:
     url: ${THROUGHLINE_DB_URL:jdbc:postgresql://localhost:5432/throughline}
     username: ${THROUGHLINE_DB_USER:throughline}
@@ -39,8 +41,17 @@ throughline:
       interval: PT1H
       initial-delay: PT1H
   # 权限骨架：默认拒绝，未列出的身份没有任何项目权限（技术方案 §15）。
+  # 通过 spring.config.import 导入的 .env 是 properties 文件，其大写变量名不会自动按 Spring 松散绑定
+  # 映射到 members[i].xxx；这里用占位符显式桥接，IDE 直接启动与 scripts/start-local.ps1 均可生效。
+  # 未配置时 project/actor 为空字符串，等价于不授予任何有效身份。
   security:
-    members: []
+    members:
+      - project: ${THROUGHLINE_SECURITY_MEMBERS_0_PROJECT:}
+        actor: ${THROUGHLINE_SECURITY_MEMBERS_0_ACTOR:}
+        role: ${THROUGHLINE_SECURITY_MEMBERS_0_ROLE:PROJECT_MEMBER}
+      - project: ${THROUGHLINE_SECURITY_MEMBERS_1_PROJECT:}
+        actor: ${THROUGHLINE_SECURITY_MEMBERS_1_ACTOR:}
+        role: ${THROUGHLINE_SECURITY_MEMBERS_1_ROLE:PROJECT_MEMBER}
   # 外部 Agent 连接器：默认关闭；启用后由 AgentWorkflowConfiguration 装配真实工作流执行器。
   codex:
     enabled: false
