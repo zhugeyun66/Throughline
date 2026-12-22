@@ -16,6 +16,7 @@
     <module>throughline-workflow-domain</module>
     <module>throughline-artifact-domain</module>
     <module>throughline-template-engine</module>
+    <module>throughline-workflow-application</module>
     <module>throughline-persistence</module>
     <module>throughline-app</module>
   </modules>

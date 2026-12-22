@@ -1,6 +1,7 @@
 package io.throughline.persistence.artifact;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import io.throughline.application.context.VersionedFinding;
 import io.throughline.artifact.ArtifactVersion;
 import io.throughline.artifact.ReviewFinding;
 import io.throughline.persistence.support.JsonCodec;
@@ -88,6 +89,34 @@ public class ReviewFindingRepository {
                 .param("findingId", findingId)
                 .query(this::map)
                 .optional();
+    }
+
+    /**
+     * 全部 PRD 版本中仍未关闭的问题：同一问题编号只取最近更新的一条记录。
+     *
+     * <p>复查必须显式携带上一轮问题（技术方案 §9.4）；问题重新提出时会写在新版本下，
+     * 这里按最近更新时间去重，避免同一问题被重复计入。
+     */
+    @Transactional(readOnly = true)
+    public List<VersionedFinding> findLatestOpen(String projectId) {
+        return jdbcClient.sql("""
+                        SELECT prd_version, finding_id, type, severity, status, description, prd_evidence,
+                               suggestion, related_requirement_ids, resolution, created_at, updated_at
+                        FROM (
+                            SELECT DISTINCT ON (finding_id)
+                                   prd_version, finding_id, type, severity, status, description, prd_evidence,
+                                   suggestion, related_requirement_ids, resolution, created_at, updated_at
+                            FROM throughline.review_finding
+                            WHERE project_id = :projectId
+                            ORDER BY finding_id, updated_at DESC, prd_version DESC
+                        ) latest
+                        WHERE latest.status NOT IN ('RESOLVED', 'WITHDRAWN')
+                        ORDER BY latest.finding_id
+                        """)
+                .param("projectId", projectId)
+                .query((rs, rowNum) -> new VersionedFinding(
+                        ArtifactVersion.parse(rs.getString("prd_version")), map(rs, rowNum)))
+                .list();
     }
 
     private ReviewFinding map(ResultSet rs, int rowNum) throws SQLException {

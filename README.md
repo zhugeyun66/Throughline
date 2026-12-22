@@ -8,6 +8,9 @@
 
 - 技术方案：[`docs/multi-agent-prd-workflow-technical-design.md`](docs/multi-agent-prd-workflow-technical-design.md)
 - 开发计划：[`docs/development-plan.md`](docs/development-plan.md)
+- 状态迁移表：[`docs/state-machine.md`](docs/state-machine.md)
+- PRD Markdown 约定：[`docs/prd-markdown-conventions.md`](docs/prd-markdown-conventions.md)
+- Agent 端口与输出契约：[`docs/agent-contracts.md`](docs/agent-contracts.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
 
 ## 技术基线

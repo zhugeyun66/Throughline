@@ -147,7 +147,7 @@ M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的
 - 验收：迁移、产物版本与循环计数同事务提交；Worker 重复消费不产生重复产物；SSE 重连补取无缺口无重复；服务重启后循环计数与任务续跑正确。
 - 不做：真实 Agent。
 
-### M5 Agent 端口、契约与假 Agent（阶段二）
+### M5 Agent 端口、契约与假 Agent（阶段二）— 已完成，tag `M5`
 
 - 目标：方案 §5.3 输出契约、§9.1 角色、§9.3 上下文组装的落地，并用 Fake 跑通闭环。
 - 范围：
@@ -257,14 +257,15 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M5 任务清单）
+## 10. 下一步（M6 任务清单）
 
-1. 从 `main` 切出 `milestone/M5-agent-ports`，创建 `throughline-workflow-application` 模块（端口、输入包、输出契约、上下文组装器与可回放 Fake 适配器）。
-2. 五个角色端口：`RequirementAnalyst`、`ProductDesignAdvisor`、`PrdAuthor`、`PrdReviewer`、`ProductExpert`，每个端口声明输入包（最小必要上下文）与输出契约。
-3. 版本化 JSON Schema 契约与校验；格式不合格时只重试当前 Agent 步骤、不推进工作流。
-4. 上下文组装器：需求分析可读澄清问答；评审只读冻结需求、模板、PRD 与已批准决策，不继承作者上下文与未批准专家意见（编写/评审隔离）。
-5. 可回放 Fake 适配器（Codex / WorkBuddy 各角色），端到端跑通：澄清 → 冻结 → 编写 → 专家咨询 → 结构校验（M3）→ 评审 → 修订 → 复查 → 验收 → 导出，并落库（M4）。
-6. `mvn -B verify` 通过后合并并打 tag `M5`。
+1. 从 `main` 切出 `milestone/M6-agentscope-context`，创建 `throughline-agentscope-adapter` 与 `throughline-agent-context-store` 模块。
+2. 基于 AgentScope 2.0.5 正式持久化接口（`AgentStateStore` / `PostgresAgentStateStore`）实现上下文持久化；`agentscope_runtime` schema 使用独立数据源与连接池。
+3. 会话边界与复用规则：分析师多轮复用、作者绑定基线与模板、评审每次新会话、专家按主题有界会话。
+4. 检查点与孤立轮次回退：上下文不得领先于正式产物；产物未提交时孤立轮次作废或回退。
+5. 运行事件转换、超时与取消；把 M5 的 `AgentTaskExecutor` 接到 AgentScope 运行与真实会话上。
+6. `mvn -B verify` 通过后合并并打 tag `M6`。
+
 ## 11. 变更记录
 
 | 版本 | 日期 | 说明 |
@@ -279,3 +280,4 @@ flowchart LR
 | v1.7 | 2026-12-21 | M2 完成：产物与版本、需求基线与条目、模板包、评审问题、专家咨询、决策、AgentRun、Outbox，以及冻结就绪 / 验收条件 / 基线变更影响分析；99 个单元测试、行覆盖率 99.68%；下一步进入 M3 |
 | v1.8 | 2026-12-21 | M3 完成：Markdown 解析、结构化渲染、导入外壳规范化、确定性结构校验（25 类问题编码）与金样测试；56 个单元测试、行覆盖率 99.75%；约定写入 `docs/prd-markdown-conventions.md`；下一步进入 M4 |
 | v1.9 | 2026-12-21 | M4 完成：业务 schema V2 迁移（11 张表 + `agentscope_runtime` schema）、工作流 JPA 乐观锁与行锁、产物/事件/Outbox/其余聚合仓库、事务内迁移+Outbox+产物版本、租约 Worker、按序号补取；28 个集成测试；新增 `.gitattributes` 统一 LF；下一步进入 M5 |
+| v1.10 | 2026-12-22 | M5 完成：新增 `throughline-workflow-application`（五个角色端口、版本化 JSON Schema 契约与校验、上下文组装器与评审隔离、六个步骤处理器、用户命令服务、可回放 Fake）；持久化新增 V3 迁移（原始需求、澄清问答、PRD 覆盖关系）、端口适配器与 Outbox 桥接；64 个单元测试（行覆盖率 86.20%）与端到端落库集成测试；契约说明写入 `docs/agent-contracts.md`；下一步进入 M6 |

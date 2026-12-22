@@ -31,7 +31,8 @@ abstract class AbstractPersistenceIT {
                 TRUNCATE TABLE throughline.workflow_event, throughline.artifact_revision, throughline.artifact,
                                throughline.outbox_event, throughline.requirement_item, throughline.requirement_baseline,
                                throughline.review_finding, throughline.expert_consultation, throughline.decision,
-                               throughline.agent_run, throughline.workflow_instance
+                               throughline.agent_run, throughline.workflow_instance,
+                               throughline.project_brief, throughline.clarification_exchange, throughline.prd_coverage
                 RESTART IDENTITY CASCADE
                 """);
     }
