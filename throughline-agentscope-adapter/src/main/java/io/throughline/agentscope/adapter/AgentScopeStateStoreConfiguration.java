@@ -2,11 +2,10 @@ package io.throughline.agentscope.adapter;
 
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.extensions.postgresql.state.PostgresAgentStateStore;
+import io.throughline.agentcontext.AgentContextDataSource;
 import io.throughline.agentcontext.AgentContextSchemaInitializer;
 import io.throughline.agentcontext.AgentContextStoreConfiguration;
 import io.throughline.agentcontext.AgentSessionService;
-import javax.sql.DataSource;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -25,10 +24,9 @@ public class AgentScopeStateStoreConfiguration {
     public static final String STATE_TABLE = "agentscope_sessions";
 
     @Bean
-    public AgentStateStore agentStateStore(
-            @Qualifier("agentContextDataSource") DataSource dataSource, AgentSessionService sessions) {
+    public AgentStateStore agentStateStore(AgentContextDataSource holder, AgentSessionService sessions) {
         AgentStateStore delegate = new PostgresAgentStateStore(
-                dataSource, AgentContextSchemaInitializer.SCHEMA, STATE_TABLE, true);
+                holder.dataSource(), AgentContextSchemaInitializer.SCHEMA, STATE_TABLE, true);
         return new ProjectScopedAgentStateStore(delegate, sessions);
     }
 }

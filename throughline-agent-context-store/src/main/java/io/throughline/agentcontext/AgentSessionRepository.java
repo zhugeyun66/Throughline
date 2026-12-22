@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,8 +20,8 @@ public class AgentSessionRepository {
 
     private final JdbcClient jdbcClient;
 
-    public AgentSessionRepository(@Qualifier("agentContextJdbcClient") JdbcClient jdbcClient) {
-        this.jdbcClient = jdbcClient;
+    public AgentSessionRepository(AgentContextJdbcClient holder) {
+        this.jdbcClient = holder.client();
     }
 
     /** 创建会话；已存在时不覆盖并返回 false。 */

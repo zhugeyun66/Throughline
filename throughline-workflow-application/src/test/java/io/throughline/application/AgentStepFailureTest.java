@@ -120,8 +120,7 @@ class AgentStepFailureTest {
                         List.of(ScriptedReply.json(Json.toJson(broken))))));
         ClosedLoopFixture fixture = new ClosedLoopFixture(script);
         UUID workflowId = fixture.startAndClarify();
-        fixture.requirementCommands.confirmBaseline(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "confirm-1", ClosedLoopFixture.NOW);
+        fixture.confirmBaseline(workflowId);
 
         fixture.store.drain(fixture.executor);
 

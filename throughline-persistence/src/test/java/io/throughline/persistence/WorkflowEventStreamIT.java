@@ -3,7 +3,7 @@ package io.throughline.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.throughline.persistence.workflow.WorkflowCommitService;
-import io.throughline.persistence.workflow.WorkflowEventPublisher;
+import io.throughline.application.port.CommittedEventPublisher;
 import io.throughline.persistence.workflow.WorkflowEventStore;
 import io.throughline.workflow.ActorRole;
 import io.throughline.workflow.WorkflowCommand;
@@ -132,7 +132,7 @@ class WorkflowEventStreamIT extends AbstractPersistenceIT {
         }
     }
 
-    static class CapturingPublisher implements WorkflowEventPublisher {
+    static class CapturingPublisher implements CommittedEventPublisher {
 
         final List<WorkflowEvent> published = new CopyOnWriteArrayList<>();
 

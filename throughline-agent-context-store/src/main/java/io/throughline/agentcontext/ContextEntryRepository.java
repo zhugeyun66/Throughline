@@ -4,7 +4,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,8 +19,8 @@ public class ContextEntryRepository {
 
     private final JdbcClient jdbcClient;
 
-    public ContextEntryRepository(@Qualifier("agentContextJdbcClient") JdbcClient jdbcClient) {
-        this.jdbcClient = jdbcClient;
+    public ContextEntryRepository(AgentContextJdbcClient holder) {
+        this.jdbcClient = holder.client();
     }
 
     @Transactional

@@ -29,8 +29,7 @@ class ProductDesignAdviceServiceTest {
     void advisorReturnsValidatedAdviceWithoutChangingState() {
         ClosedLoopFixture fixture = new ClosedLoopFixture(script(ScriptedReply.json(Json.toJson(advice()))));
         UUID workflowId = fixture.startAndClarify();
-        fixture.requirementCommands.confirmBaseline(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "confirm-1", ClosedLoopFixture.NOW);
+        fixture.confirmBaseline(workflowId);
 
         ProductDesignAdviceResult result = service(fixture).advise(
                 workflowId, "登录方案", "是否引入第三方风控？", ClosedLoopFixture.NOW);
@@ -45,8 +44,7 @@ class ProductDesignAdviceServiceTest {
     void invalidAdviceFailsWithoutChangingState() {
         ClosedLoopFixture fixture = new ClosedLoopFixture(script(ScriptedReply.json("{\"contractVersion\":\"1.0.0\"}")));
         UUID workflowId = fixture.startAndClarify();
-        fixture.requirementCommands.confirmBaseline(
-                workflowId, ActorRole.PRODUCT_DECISION_MAKER, "confirm-1", ClosedLoopFixture.NOW);
+        fixture.confirmBaseline(workflowId);
 
         assertThatThrownBy(() -> service(fixture).advise(
                         workflowId, "登录方案", "是否引入第三方风控？", ClosedLoopFixture.NOW))
