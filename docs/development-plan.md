@@ -180,7 +180,7 @@ M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的
 - 验收：API 契约测试；重复提交（幂等键）不重复推进；过期版本号命令被拒绝；无权限命令被拒绝。
 - 不做：前端。
 
-### M8 Codex / WorkBuddy 真实连接器（阶段三）
+### M8 Codex / WorkBuddy 真实连接器（阶段三）— 已完成，tag `M8`
 
 - 目标：方案 §11 端口与适配器落地。
 - 范围：
@@ -257,14 +257,14 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M8 任务清单）
+## 10. 下一步（M9 任务清单）
 
-1. 从 `main` 切出 `milestone/M8-connectors`，创建 `throughline-codex-connector` 与 `throughline-workbuddy-connector` 模块。
-2. Codex 连接器：调用方式、独立工作目录与运行配置、评审隔离、进程回收。
-3. WorkBuddy 连接器：PRD 编写 / 修订与专家咨询；API 优先，半自动交接包 + 导入兜底。
-4. 幂等键、有限重试、退避、熔断、超时取消、计费与错误记录；密钥只在服务端保存。
-5. 把 M5 的五个角色端口接到真实连接器上，替换可回放 Fake；外部 Agent 无数据库写权限。
-6. `mvn -B verify` 通过后合并并打 tag `M8`。
+1. 从 `main` 切出 `milestone/M9-export-workbench`，实现 Markdown 导出器（允许列表渲染、可追溯版本信息、不含内部过程产物）与评审摘要单独导出。
+2. 三栏工作台前端（React + TypeScript + Vite）：阶段流程、中栏产物与对话、决策收件箱。
+3. SSE 去重与按序号补取；断线重连后状态一致。
+4. 界面区分“自动处理 / 等待用户 / 技术失败”三种状态。
+5. 交接包导入的 HTTP 端点（当前通过 `HandoffService` 编程调用）。
+6. `mvn -B verify` 通过后合并并打 tag `M9`。
 
 ## 11. 变更记录
 
@@ -283,3 +283,4 @@ flowchart LR
 | v1.10 | 2026-12-22 | M5 完成：新增 `throughline-workflow-application`（五个角色端口、版本化 JSON Schema 契约与校验、上下文组装器与评审隔离、六个步骤处理器、用户命令服务、可回放 Fake）；持久化新增 V3 迁移（原始需求、澄清问答、PRD 覆盖关系）、端口适配器与 Outbox 桥接；64 个单元测试（行覆盖率 86.20%）与端到端落库集成测试；契约说明写入 `docs/agent-contracts.md`；下一步进入 M6 |
 | v1.11 | 2026-12-22 | M6 完成：新增 `throughline-agent-context-store`（`agentscope_runtime` 独立数据源与迁移、会话元数据、有序上下文条目、检查点、孤立轮次作废与回退、归档脱敏、会话复用策略与项目/角色隔离）与 `throughline-agentscope-adapter`（官方 `PostgresAgentStateStore` 接入、项目作用域装饰器、运行事件转换、会话感知任务执行器）；用脚本化假模型真实跑通 AgentScope 2.0.5 运行期，ADR-0001 兼容性结论为通过；上下文存储 5 个单元测试 + 9 个集成测试，适配层 3 个单元测试 + 13 个集成测试；说明写入 `docs/agent-context-store.md`；下一步进入 M7 |
 | v1.12 | 2026-12-22 | M7 完成：命令用例接受客户端期望版本（领域乐观锁强制）、接入项目权限端口与高权限审计端口；持久化新增 V4 审计表；新增 `throughline-web-api`（REST 命令与查询、DTO、统一错误模型、基于配置的权限骨架、SSE 与按序号补取）；`throughline-app` 装配持久化、上下文存储、AgentScope 适配与 Web API；API 契约测试覆盖幂等重放、过期版本拒绝、无权限拒绝、事件补取与 SSE 订阅；说明写入 `docs/web-api.md`；下一步进入 M8 |
+| v1.13 | 2026-12-22 | M8 完成：新增 `throughline-external-agent`（HTTP / 受限进程 / 仅人工交接三种传输、有限重试与退避、熔断、交接包与导入审计、评审隔离守卫）与 `throughline-codex-connector`、`throughline-workbuddy-connector`（分别实现分析师 / 顾问 / 评审员与作者 / 专家端口）；连接器模块构建期禁止数据库依赖；应用在连接器启用时装配真实工作流执行器；验收测试覆盖超时与失败不留运行中伪状态、重试不产生重复产物、交接导入保留输入摘要与人工审计；说明写入 `docs/external-connectors.md`；下一步进入 M9 |

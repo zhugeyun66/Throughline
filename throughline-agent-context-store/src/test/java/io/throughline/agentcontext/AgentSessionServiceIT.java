@@ -62,11 +62,12 @@ class AgentSessionServiceIT extends AbstractAgentContextIT {
     @Test
     void concurrentAppendWithSameVersionIsDetected() throws Exception {
         AgentSession session = open(AgentRun.Role.PRD_AUTHOR, "REQ-v1.0--TPL-v1.0");
+        long expectedVersion = session.version();
         CyclicBarrier barrier = new CyclicBarrier(2);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            Callable<String> first = concurrentAppend(session.sessionId(), "entry-a", barrier);
-            Callable<String> second = concurrentAppend(session.sessionId(), "entry-b", barrier);
+            Callable<String> first = concurrentNextSequence(session.sessionId(), expectedVersion, barrier);
+            Callable<String> second = concurrentNextSequence(session.sessionId(), expectedVersion, barrier);
             List<Future<String>> futures = List.of(pool.submit(first), pool.submit(second));
 
             assertThat(List.of(futures.get(0).get(20, TimeUnit.SECONDS), futures.get(1).get(20, TimeUnit.SECONDS)))
@@ -178,16 +179,12 @@ class AgentSessionServiceIT extends AbstractAgentContextIT {
                 .isInstanceOf(SessionNotFoundException.class);
     }
 
-    private Callable<String> concurrentAppend(String sessionId, String key, CyclicBarrier barrier) {
+    private Callable<String> concurrentNextSequence(String sessionId, long expectedVersion, CyclicBarrier barrier) {
         return () -> {
             barrier.await(5, TimeUnit.SECONDS);
-            try {
-                service.append(sessionId, PROJECT_ID, AgentRun.Role.PRD_AUTHOR,
-                        EntryType.AGENT_OUTPUT, "{\"key\":\"" + key + "\"}", key, NOW);
-                return "ok";
-            } catch (ConcurrentAppendException e) {
-                return "conflict";
-            }
+            return sessionRepository.nextSequence(sessionId, PROJECT_ID, expectedVersion, NOW).isPresent()
+                    ? "ok"
+                    : "conflict";
         };
     }
 

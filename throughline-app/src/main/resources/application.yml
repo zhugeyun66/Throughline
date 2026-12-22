@@ -35,3 +35,13 @@ throughline:
   # 权限骨架：默认拒绝，未列出的身份没有任何项目权限（技术方案 §15）。
   security:
     members: []
+  # 外部 Agent 连接器：默认关闭；启用后由 AgentWorkflowConfiguration 装配真实工作流执行器。
+  codex:
+    enabled: false
+    transport: manual
+    max-attempts: 3
+  workbuddy:
+    enabled: false
+    transport: manual
+    handoff-root: ${THROUGHLINE_HANDOFF_ROOT:./handoff}
+    max-attempts: 3

@@ -65,7 +65,8 @@ public final class RetryingAgentStepExecutor implements AgentStepExecutor {
             } catch (AgentInvocationException e) {
                 if (!e.isRetryable()) {
                     return new StepOutcome<>(
-                            StepOutcome.Status.CANCELLED, null, List.of(), attempt, null, "AGENT_CANCELLED", e.getMessage());
+                            nonRetryableStatus(e.kind()), null, List.of(), attempt, null,
+                            nonRetryableCode(e.kind()), e.getMessage());
                 }
                 lastStatus = e.kind() == AgentInvocationException.Kind.TIMEOUT
                         ? StepOutcome.Status.TIMED_OUT
@@ -115,5 +116,21 @@ public final class RetryingAgentStepExecutor implements AgentStepExecutor {
 
         return new StepOutcome<>(
                 lastStatus, null, lastViolations, maxAttempts, lastRaw, lastErrorCode, lastErrorMessage);
+    }
+
+    private static StepOutcome.Status nonRetryableStatus(AgentInvocationException.Kind kind) {
+        return switch (kind) {
+            case CANCELLED -> StepOutcome.Status.CANCELLED;
+            case MANUAL_REQUIRED -> StepOutcome.Status.MANUAL_REQUIRED;
+            default -> StepOutcome.Status.UNRECOVERABLE;
+        };
+    }
+
+    private static String nonRetryableCode(AgentInvocationException.Kind kind) {
+        return switch (kind) {
+            case CANCELLED -> "AGENT_CANCELLED";
+            case MANUAL_REQUIRED -> "EXTERNAL_AGENT_MANUAL_REQUIRED";
+            default -> "AGENT_UNRECOVERABLE";
+        };
     }
 }

@@ -38,7 +38,11 @@ public record StepOutcome<T>(
         /** 调用被取消。 */
         CANCELLED,
         /** 传输或外部服务错误。 */
-        TRANSPORT_ERROR
+        TRANSPORT_ERROR,
+        /** 不可恢复错误，重试无意义。 */
+        UNRECOVERABLE,
+        /** 已导出交接包，等待人工导入结果。 */
+        MANUAL_REQUIRED
     }
 
     public StepOutcome {
