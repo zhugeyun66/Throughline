@@ -19,9 +19,12 @@ class FlywayMigrationIT extends AbstractPersistenceIT {
                 "agent_run",
                 "artifact",
                 "artifact_revision",
+                "clarification_exchange",
                 "decision",
                 "expert_consultation",
                 "outbox_event",
+                "prd_coverage",
+                "project_brief",
                 "requirement_baseline",
                 "requirement_item",
                 "review_finding",
@@ -41,9 +44,9 @@ class FlywayMigrationIT extends AbstractPersistenceIT {
     @Test
     void migrationIsRecordedAsSuccessful() {
         Integer applied = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM throughline.flyway_schema_history WHERE version = '2' AND success = true",
+                "SELECT count(*) FROM throughline.flyway_schema_history WHERE version IN ('2', '3') AND success = true",
                 Integer.class);
 
-        assertThat(applied).isEqualTo(1);
+        assertThat(applied).isEqualTo(2);
     }
 }

@@ -89,6 +89,21 @@ public class DecisionRepository {
                 .list();
     }
 
+    /** 全部决策：验收条件判定需要已批准的未决事项接受记录。 */
+    @Transactional(readOnly = true)
+    public List<Decision> findAll(String projectId) {
+        return jdbcClient.sql("""
+                        SELECT decision_id, type, summary, rationale, related_requirement_ids, related_consultation_id,
+                               status, decided_by, decided_by_role, created_at, decided_at
+                        FROM throughline.decision
+                        WHERE project_id = :projectId
+                        ORDER BY created_at, decision_id
+                        """)
+                .param("projectId", projectId)
+                .query(this::map)
+                .list();
+    }
+
     private Decision map(ResultSet rs, int rowNum) throws SQLException {
         String role = rs.getString("decided_by_role");
         Timestamp decidedAt = rs.getTimestamp("decided_at");

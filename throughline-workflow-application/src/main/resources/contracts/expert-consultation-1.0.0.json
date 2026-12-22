@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "expert-consultation/1.0.0",
+  "title": "产品需求专家咨询结果",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "topic",
+    "advice",
+    "rationale",
+    "risks",
+    "relatedRequirementIds",
+    "relatedSectionKeys",
+    "introducesNewDecision"
+  ],
+  "properties": {
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "topic": { "type": "string", "minLength": 1 },
+    "advice": { "type": "string", "minLength": 1 },
+    "rationale": { "type": "string", "minLength": 1 },
+    "risks": { "type": "string", "minLength": 1 },
+    "relatedRequirementIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "relatedSectionKeys": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "introducesNewDecision": { "type": "boolean" },
+    "decisionRequest": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["summary", "rationale", "relatedRequirementIds"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1 },
+        "rationale": { "type": "string", "minLength": 1 },
+        "relatedRequirementIds": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

@@ -25,6 +25,11 @@
       <artifactId>throughline-artifact-domain</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>io.throughline</groupId>
+      <artifactId>throughline-workflow-application</artifactId>
+      <version>${project.version}</version>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>

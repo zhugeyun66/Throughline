@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "prd-review/1.0.0",
+  "title": "PRD 评审与复查结果",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "summary", "findings", "resolvedFindings", "withdrawnFindings"],
+  "properties": {
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "findingId",
+          "type",
+          "severity",
+          "relatedRequirementIds",
+          "prdEvidence",
+          "description",
+          "suggestion"
+        ],
+        "properties": {
+          "findingId": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MISSING_COVERAGE",
+              "SCOPE_CREEP",
+              "INCONSISTENCY",
+              "AMBIGUITY",
+              "UNTESTABLE",
+              "UNIMPLEMENTABLE",
+              "MISSING_EXCEPTION",
+              "PERMISSION_DATA",
+              "DEPENDENCY",
+              "NON_FUNCTIONAL",
+              "OTHER"
+            ]
+          },
+          "severity": { "type": "string", "enum": ["BLOCKER", "MAJOR", "MINOR", "SUGGESTION"] },
+          "relatedRequirementIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "prdEvidence": { "type": ["string", "null"] },
+          "description": { "type": "string", "minLength": 1 },
+          "suggestion": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "resolvedFindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["findingId", "resolution"],
+        "properties": {
+          "findingId": { "type": "string", "minLength": 1 },
+          "resolution": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "withdrawnFindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["findingId", "reason"],
+        "properties": {
+          "findingId": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "userDecisionRequest": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["summary", "rationale", "relatedRequirementIds"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1 },
+        "rationale": { "type": "string", "minLength": 1 },
+        "relatedRequirementIds": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

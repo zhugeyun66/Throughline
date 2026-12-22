@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "product-design-advice/1.0.0",
+  "title": "产品方案建议",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "topic",
+    "analysis",
+    "options",
+    "recommendation",
+    "risks",
+    "relatedRequirementIds",
+    "introducesNewDecision"
+  ],
+  "properties": {
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "topic": { "type": "string", "minLength": 1 },
+    "analysis": { "type": "string", "minLength": 1 },
+    "options": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["optionId", "title", "description", "tradeoffs", "impact"],
+        "properties": {
+          "optionId": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "tradeoffs": { "type": "string", "minLength": 1 },
+          "impact": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "recommendation": { "type": "string", "minLength": 1 },
+    "risks": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "relatedRequirementIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "introducesNewDecision": { "type": "boolean" }
+  }
+}
