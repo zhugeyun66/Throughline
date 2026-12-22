@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+io.throughline.app.config.DotEnvEnvironmentPostProcessor
