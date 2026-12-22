@@ -73,7 +73,13 @@ DTO 只暴露界面需要的字段，不暴露领域实体。SSE 事件名固定
 三栏工作台（`throughline-workbench`）、导出规则、SSE 去重与交接包导入端点见
 `docs/export-and-workbench.md`。
 
-## 7. 本里程碑不做
+## 7. 可选 MCP 端点
 
-- Spring AI 增强、RAG、pgvector 与 MCP 工具网关（M10）。
+当 `throughline.ai.enabled=true` 且 `throughline.ai.tools.enabled=true` 时注册 `POST /mcp`（JSON-RPC 2.0，
+只读工具白名单、限流、参数 Schema 与审计）；总开关关闭时端点不存在（404）。请求头 `X-Actor-Id`、
+`X-Actor-Role`、`X-Project-Id` 分别提供身份、角色与项目范围。工具与错误编码见
+`docs/spring-ai-support.md`。
+
+## 8. 本里程碑不做
+
 - 企业 SSO / OIDC 接入与模板管理动作（生产化阶段）。
