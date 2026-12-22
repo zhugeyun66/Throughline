@@ -3,6 +3,7 @@ package io.throughline.app;
 import io.throughline.agentscope.adapter.AgentScopeStateStoreConfiguration;
 import io.throughline.codex.CodexConnectorConfiguration;
 import io.throughline.persistence.PersistenceConfiguration;
+import io.throughline.springai.config.SpringAiSupportConfiguration;
 import io.throughline.web.api.WebApiConfiguration;
 import io.throughline.workbuddy.WorkBuddyConnectorConfiguration;
 import org.springframework.boot.SpringApplication;
@@ -22,7 +23,8 @@ import org.springframework.context.annotation.Import;
     WebApiConfiguration.class,
     CodexConnectorConfiguration.class,
     WorkBuddyConnectorConfiguration.class,
-    AgentWorkflowConfiguration.class
+    AgentWorkflowConfiguration.class,
+    SpringAiSupportConfiguration.class
 })
 public class ThroughlineApplication {
 

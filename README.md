@@ -15,6 +15,7 @@
 - Web API、权限骨架与事件流：[`docs/web-api.md`](docs/web-api.md)
 - 外部 Agent 连接器：[`docs/external-connectors.md`](docs/external-connectors.md)
 - 导出与三栏工作台：[`docs/export-and-workbench.md`](docs/export-and-workbench.md)
+- Spring AI 可选增强：[`docs/spring-ai-support.md`](docs/spring-ai-support.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
 
 ## 技术基线

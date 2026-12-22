@@ -23,6 +23,7 @@ import io.throughline.workflow.WorkflowPolicy;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -35,9 +36,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class AgentWorkflowConfiguration {
 
-    /** 模板目录：模板包持久化落地前的占位实现。 */
+    /** 模板目录：模板包持久化落地前的占位实现；AI 工具网关等只读能力也依赖它。 */
     @Bean
-    @ConditionalOnBean({RequirementAnalystPort.class, PrdAuthorPort.class, PrdReviewerPort.class, ProductExpertPort.class})
+    @ConditionalOnMissingBean(io.throughline.application.port.TemplateCatalog.class)
     public io.throughline.application.port.TemplateCatalog agentTemplateCatalog() {
         return new InMemoryTemplateCatalog(StandardPrdTemplate.publish(Instant.now()));
     }

@@ -32,6 +32,11 @@
     </dependency>
     <dependency>
       <groupId>io.throughline</groupId>
+      <artifactId>throughline-spring-ai-support</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.throughline</groupId>
       <artifactId>throughline-codex-connector</artifactId>
       <version>${project.version}</version>
     </dependency>
@@ -101,7 +106,8 @@
   </build>
 
   <profiles>
-    <!-- 依赖审计：验证 AgentScope 与 Spring AI 在当前 BOM 顺序下可收敛，不参与默认构建 -->
+    <!-- 依赖审计：验证 AgentScope 与 Spring AI（经 throughline-spring-ai-support 引入）在当前 BOM 顺序下可收敛，
+         不参与默认构建。Spring AI 真实依赖已在 M10 进入主依赖图，这里不再重复以 provided 引入。 -->
     <profile>
       <id>dependency-audit</id>
       <dependencies>
@@ -113,11 +119,6 @@
         <dependency>
           <groupId>io.agentscope</groupId>
           <artifactId>agentscope-extensions-postgresql</artifactId>
-          <scope>provided</scope>
-        </dependency>
-        <dependency>
-          <groupId>org.springframework.ai</groupId>
-          <artifactId>spring-ai-client-chat</artifactId>
           <scope>provided</scope>
         </dependency>
       </dependencies>

@@ -47,6 +47,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -90,6 +91,9 @@ class WorkflowApiIT {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private ApplicationContext applicationContext;
 
     private final HttpClient client = HttpClient.newHttpClient();
     private TemplateVersion template;
@@ -321,6 +325,29 @@ class WorkflowApiIT {
         assertThat(allFindings.get(0).get("prdVersion").asText()).isEqualTo("PRD-v1.0");
         assertThat(allFindings.get(0).get("status").asText()).isEqualTo("RESOLVED");
         assertThat(allFindings.get(0).get("severity").asText()).isEqualTo("MAJOR");
+    }
+
+    @Test
+    void aiSupportBeansAreAbsentWhenDisabledByDefault() throws Exception {
+        assertThat(applicationContext.getBeansOfType(
+                io.throughline.springai.model.StructuredModelService.class)).isEmpty();
+        assertThat(applicationContext.getBeansOfType(
+                io.throughline.springai.knowledge.KnowledgeIngestionService.class)).isEmpty();
+        assertThat(applicationContext.getBeansOfType(
+                io.throughline.springai.knowledge.KnowledgeRetrievalService.class)).isEmpty();
+        assertThat(applicationContext.getBeansOfType(
+                io.throughline.springai.tools.ReadOnlyToolGateway.class)).isEmpty();
+        assertThat(applicationContext.getBeansOfType(
+                io.throughline.springai.tools.McpJsonRpcHandler.class)).isEmpty();
+        assertThat(applicationContext.getBeansOfType(
+                io.throughline.springai.tools.McpController.class)).isEmpty();
+
+        HttpResponse<String> mcp = post(
+                "/mcp",
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}",
+                OWNER_ID,
+                "PRODUCT_DECISION_MAKER");
+        assertThat(mcp.statusCode()).isEqualTo(404);
     }
 
     @Test

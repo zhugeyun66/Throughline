@@ -45,3 +45,26 @@ throughline:
     transport: manual
     handoff-root: ${THROUGHLINE_HANDOFF_ROOT:./handoff}
     max-attempts: 3
+  # Spring AI 可选增强（技术方案 §10）：总开关默认关闭，关闭时不注册任何模型/RAG/MCP/AI 观测 Bean，
+  # 核心工作流与导出完全不受影响；详细配置见 docs/spring-ai-support.md。
+  ai:
+    enabled: ${THROUGHLINE_AI_ENABLED:false}
+    model:
+      enabled: false
+      prompt-price-per-1k-tokens: 0.0
+      completion-price-per-1k-tokens: 0.0
+    rag:
+      enabled: false
+      vector-store: pgvector
+      top-k: 5
+      similarity-threshold: 0.35
+      chunk-size: 600
+      chunk-overlap: 80
+      max-candidates: 20
+      dimensions: 1536
+    tools:
+      enabled: false
+      rate-limit-per-minute: 60
+      rate-limit-window-seconds: 60
+    observation:
+      enabled: true
