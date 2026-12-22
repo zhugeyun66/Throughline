@@ -3,6 +3,9 @@
 M11 生产化交付物。覆盖部署单元、配置、数据库与迁移、备份恢复、可观测性、安全合规、
 故障处理与恢复演练（对应技术方案 §15、§16、§19、§20）。
 
+> 从零建库、表初始化、首次启动与服务器发布的分步命令见
+> [`startup-and-deployment-guide.md`](startup-and-deployment-guide.md)；本文侧重长期运维、指标与安全策略。
+
 ## 1. 部署单元与扩展决策
 
 当前采用**模块化单体**：`throughline-app` 一个进程同时提供 REST/SSE、三栏工作台静态资源（可独立部署）、
@@ -40,7 +43,7 @@ npm run build        # 产物 dist/，可交给 Nginx 或由独立静态站点�
 启动生产 profile：
 
 ```powershell
-java -jar throughline-app/target/throughline-app-0.1.0-SNAPSHOT.jar `
+java -jar throughline-app/target/throughline-app-0.1.0-SNAPSHOT-exec.jar `
   --spring.profiles.active=prod
 ```
 

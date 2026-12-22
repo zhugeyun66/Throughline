@@ -1,0 +1,26 @@
+[Unit]
+Description=Throughline monolith (REST/SSE + Outbox Worker + Agent Context)
+Documentation=https://github.com/zhugeyun66/Throughline
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=throughline
+Group=throughline
+WorkingDirectory=/opt/throughline/app
+EnvironmentFile=/etc/throughline/throughline.env
+ExecStart=/usr/bin/java -Xms512m -Xmx2g -Dfile.encoding=UTF-8 -jar /opt/throughline/app/throughline-app.jar
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+TimeoutStopSec=45
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+# 如需限制可写目录，可启用：
+# ProtectSystem=strict
+# ReadWritePaths=/var/lib/throughline/handoff
+
+[Install]
+WantedBy=multi-user.target
