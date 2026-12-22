@@ -16,6 +16,7 @@
 - 外部 Agent 连接器：[`docs/external-connectors.md`](docs/external-connectors.md)
 - 导出与三栏工作台：[`docs/export-and-workbench.md`](docs/export-and-workbench.md)
 - Spring AI 可选增强：[`docs/spring-ai-support.md`](docs/spring-ai-support.md)
+- 启动与部署流程：[`docs/startup-and-deployment-guide.md`](docs/startup-and-deployment-guide.md)
 - 部署与运维手册：[`docs/deployment-and-operations.md`](docs/deployment-and-operations.md)
 - 离线评测集：[`docs/evaluation-set.md`](docs/evaluation-set.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
@@ -24,6 +25,22 @@
 
 Java 17、Spring Boot 4.2.1、Maven 多模块、PostgreSQL、Flyway、AgentScope 2.0.5、Spring AI 2.1.1（可选增强）。
 依赖版本以父 POM 与 BOM 锁定为准，详见 [ADR-0001](docs/adr/ADR-0001-依赖基线.md)。
+
+## 快速启动
+
+完整步骤（数据库创建、表初始化、本地启动、生产部署与回滚）见
+[`docs/startup-and-deployment-guide.md`](docs/startup-and-deployment-guide.md)。
+
+```bash
+# 1. 本地数据库（Docker，pgvector/pgvector:pg17，自动建库/ schema / vector 扩展）
+docker compose up -d
+
+# 2. 本地启动后端（Windows 可用 scripts/start-local.ps1；首次启动自动执行 Flyway 建表）
+java -jar throughline-app/target/throughline-app-0.1.0-SNAPSHOT-exec.jar
+
+# 3. 开发模式启动三栏工作台（http://localhost:5173，/api 代理到 8080）
+cd throughline-workbench && npm install && npm run dev
+```
 
 ## 构建
 

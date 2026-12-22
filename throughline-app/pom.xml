@@ -97,6 +97,19 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <!-- 保留原始 thin jar 供测试 classpath 使用，另生成带 exec 分类器的可执行 fat jar 用于部署 -->
+          <classifier>exec</classifier>
+        </configuration>
+        <executions>
+          <!-- 自定义父 POM 未继承 spring-boot-starter-parent，需显式绑定 repackage 生成可执行 fat jar -->
+          <execution>
+            <id>repackage</id>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
