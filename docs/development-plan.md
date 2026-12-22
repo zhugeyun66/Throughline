@@ -190,7 +190,7 @@ M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的
 - 验收：超时或崩溃不留"运行中"伪状态；重试不产生重复产物；半自动导入保留输入摘要与人工操作审计；外部 Agent 无数据库写权限。
 - 不做：RAG、MCP。
 
-### M9 导出与三栏工作台（阶段三）
+### M9 导出与三栏工作台（阶段三）— 已完成，tag `M9`
 
 - 目标：方案 §7.8 导出与 §14.3 工作台。
 - 范围：
@@ -257,14 +257,14 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M9 任务清单）
+## 10. 下一步（M10 任务清单）
 
-1. 从 `main` 切出 `milestone/M9-export-workbench`，实现 Markdown 导出器（允许列表渲染、可追溯版本信息、不含内部过程产物）与评审摘要单独导出。
-2. 三栏工作台前端（React + TypeScript + Vite）：阶段流程、中栏产物与对话、决策收件箱。
-3. SSE 去重与按序号补取；断线重连后状态一致。
-4. 界面区分“自动处理 / 等待用户 / 技术失败”三种状态。
-5. 交接包导入的 HTTP 端点（当前通过 `HandoffService` 编程调用）。
-6. `mvn -B verify` 通过后合并并打 tag `M9`。
+1. 从 `main` 切出 `milestone/M10-spring-ai`，按技术方案 §10 实现全部经配置开关隔离的可选增强。
+2. 直连模型与结构化输出（仍经 JSON Schema 与领域校验）。
+3. 知识 ETL + pgvector 检索（来源、版本、权限过滤、引用编号）。
+4. 只读 MCP 工具网关（白名单、参数校验、限流、审计）。
+5. Advisor 与 AI 观测。
+6. 验证关闭开关后核心流程完整可用；`mvn -B verify` 通过后合并并打 tag `M10`。
 
 ## 11. 变更记录
 
@@ -284,3 +284,4 @@ flowchart LR
 | v1.11 | 2026-12-22 | M6 完成：新增 `throughline-agent-context-store`（`agentscope_runtime` 独立数据源与迁移、会话元数据、有序上下文条目、检查点、孤立轮次作废与回退、归档脱敏、会话复用策略与项目/角色隔离）与 `throughline-agentscope-adapter`（官方 `PostgresAgentStateStore` 接入、项目作用域装饰器、运行事件转换、会话感知任务执行器）；用脚本化假模型真实跑通 AgentScope 2.0.5 运行期，ADR-0001 兼容性结论为通过；上下文存储 5 个单元测试 + 9 个集成测试，适配层 3 个单元测试 + 13 个集成测试；说明写入 `docs/agent-context-store.md`；下一步进入 M7 |
 | v1.12 | 2026-12-22 | M7 完成：命令用例接受客户端期望版本（领域乐观锁强制）、接入项目权限端口与高权限审计端口；持久化新增 V4 审计表；新增 `throughline-web-api`（REST 命令与查询、DTO、统一错误模型、基于配置的权限骨架、SSE 与按序号补取）；`throughline-app` 装配持久化、上下文存储、AgentScope 适配与 Web API；API 契约测试覆盖幂等重放、过期版本拒绝、无权限拒绝、事件补取与 SSE 订阅；说明写入 `docs/web-api.md`；下一步进入 M8 |
 | v1.13 | 2026-12-22 | M8 完成：新增 `throughline-external-agent`（HTTP / 受限进程 / 仅人工交接三种传输、有限重试与退避、熔断、交接包与导入审计、评审隔离守卫）与 `throughline-codex-connector`、`throughline-workbuddy-connector`（分别实现分析师 / 顾问 / 评审员与作者 / 专家端口）；连接器模块构建期禁止数据库依赖；应用在连接器启用时装配真实工作流执行器；验收测试覆盖超时与失败不留运行中伪状态、重试不产生重复产物、交接导入保留输入摘要与人工审计；说明写入 `docs/external-connectors.md`；下一步进入 M9 |
+| v1.14 | 2026-12-22 | M9 完成：模板引擎新增干净的 PRD Markdown 导出器（允许列表清洗、标题后写入 PRD / 需求基线 / 模板版本、导出时间与内容哈希、渲染失败不推进状态）与评审摘要单独导出；Web API 新增导出下载、交接包导入端点、澄清问答查询、产物按版本查询、含已关闭问题的评审对照与 SSE `Last-Event-ID` 补取；新增独立前端 `throughline-workbench`（React 19 + TypeScript + Vite 三栏工作台，阶段流程 / 产物与对话 / 决策收件箱，SSE 去重补取与断线重连一致，自动处理 / 等待用户 / 技术失败三态区分）；后端 383 个测试（template-engine 行覆盖率 98.36%、workflow-application 85.51%），前端 15 个 vitest 用例与生产构建通过；说明写入 `docs/export-and-workbench.md`；下一步进入 M10 |

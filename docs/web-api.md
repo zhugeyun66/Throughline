@@ -16,22 +16,29 @@ M7 交付物说明。代码在 `throughline-web-api`，实现对应技术方案 
 | POST | `/api/workflows/{id}/consultations` | 按需发起专家咨询 |
 | POST | `/api/workflows/{id}/decisions/{decisionId}` | 批准或拒绝待决策事项（高权限） |
 | POST | `/api/workflows/{id}/export` | 确认验收并导出（高权限） |
+| POST | `/api/handoffs/{packageId}/import` | 导入人工完成的半自动交接结果 |
 
-命令成功返回工作流概览；导出返回 `{"exportedPrdVersion": "PRD-v1.1"}`。
+命令成功返回工作流概览；导出返回 `{"exportedPrdVersion","prdDownloadPath","reviewSummaryDownloadPath"}`。
+交接包导入请求体 `{"payload":"<契约 JSON 对象>"}`，需要启用 WorkBuddy 连接器并具备项目成员或产品决策人权限，
+成功返回 201 与输入摘要、操作人与导入时间；详见 `docs/export-and-workbench.md`。
 
 ## 2. 查询与事件
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/workflows/{id}` | 状态、是否等待用户、是否失败、版本、循环计数、最大事件序号 |
-| GET | `/api/workflows/{id}/artifacts/{type}` | 修订列表（版本、哈希、作者、输入版本）与最新内容 |
-| GET | `/api/workflows/{id}/findings` | 仍未关闭的评审问题 |
+| GET | `/api/workflows/{id}/artifacts/{type}?version=PRD-v1.0` | 修订列表与内容；`version` 可选，缺省为最新修订 |
+| GET | `/api/workflows/{id}/findings?includeClosed=true` | 评审问题；缺省只返回仍未关闭的问题，`includeClosed=true` 返回按 PRD 版本归档的全部历史问题 |
+| GET | `/api/workflows/{id}/clarifications` | 澄清问答（问题、选项、回答人、时间与是否已回答） |
 | GET | `/api/workflows/{id}/decisions` | 用户决策 |
 | GET | `/api/workflows/{id}/events?afterSequence=N` | 按序号补取事件 |
-| GET | `/api/workflows/{id}/stream?afterSequence=N` | SSE 订阅，先补取再推送增量 |
+| GET | `/api/workflows/{id}/stream?afterSequence=N` | SSE 订阅，先补取再推送增量；同时识别 `Last-Event-ID` 请求头 |
+| GET | `/api/workflows/{id}/export/prd` | 下载已导出的干净 PRD Markdown（仅 `EXPORTED` 可用，否则 409） |
+| GET | `/api/workflows/{id}/export/review-summary` | 单独下载评审摘要（仅 `EXPORTED` 可用，否则 409） |
 
 DTO 只暴露界面需要的字段，不暴露领域实体。SSE 事件名固定为 `workflow-event`，`id` 为事件序号，
-前端按序号去重；事件只表达可观察进度，不包含模型私有思维链或完整提示词。
+前端按序号去重；事件只表达可观察进度，不包含模型私有思维链或完整提示词。断线重连时浏览器自动携带
+`Last-Event-ID`，后端取它与 `afterSequence` 的较大值作为补取起点。
 
 ## 3. 统一错误模型
 
@@ -61,8 +68,12 @@ DTO 只暴露界面需要的字段，不暴露领域实体。SSE 事件名固定
   重复提交会被状态前置检查拒绝（409），同样不会重复推进。
 - 期望版本过期由领域乐观锁拒绝，返回 409 `VERSION_CONFLICT`。
 
-## 6. 本里程碑不做
+## 6. 前端工作台与导出
 
-- 前端三栏工作台（M9）。
-- 真实 Codex / WorkBuddy 连接器（M8）；当前由可回放 Fake 驱动。
+三栏工作台（`throughline-workbench`）、导出规则、SSE 去重与交接包导入端点见
+`docs/export-and-workbench.md`。
+
+## 7. 本里程碑不做
+
+- Spring AI 增强、RAG、pgvector 与 MCP 工具网关（M10）。
 - 企业 SSO / OIDC 接入与模板管理动作（生产化阶段）。

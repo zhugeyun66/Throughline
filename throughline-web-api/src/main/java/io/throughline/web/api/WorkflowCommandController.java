@@ -159,7 +159,7 @@ public class WorkflowCommandController {
         return queries.summary(workflowId);
     }
 
-    /** 确认验收并导出（高权限动作）。 */
+    /** 确认验收并导出（高权限动作）；返回导出的 PRD 版本与两份导出文件的下载路径。 */
     @PostMapping("/workflows/{workflowId}/export")
     public Map<String, String> export(
             @PathVariable UUID workflowId,
@@ -172,7 +172,11 @@ public class WorkflowCommandController {
                 request.expectedVersion(),
                 requireText(request.idempotencyKey(), "idempotencyKey"),
                 clock.instant());
-        return Map.of("exportedPrdVersion", prdVersion);
+        Map<String, String> response = new java.util.LinkedHashMap<>();
+        response.put("exportedPrdVersion", prdVersion);
+        response.put("prdDownloadPath", "/api/workflows/" + workflowId + "/export/prd");
+        response.put("reviewSummaryDownloadPath", "/api/workflows/" + workflowId + "/export/review-summary");
+        return response;
     }
 
     private static String requireText(String value, String name) {

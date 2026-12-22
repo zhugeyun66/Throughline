@@ -197,10 +197,141 @@ class WorkflowApiIT {
 
         assertThat(exported.statusCode()).isEqualTo(200);
         assertThat(json(exported).get("exportedPrdVersion").asText()).isEqualTo("PRD-v1.1");
+        assertThat(json(exported).get("prdDownloadPath").asText())
+                .isEqualTo("/api/workflows/" + workflowId + "/export/prd");
+        assertThat(json(exported).get("reviewSummaryDownloadPath").asText())
+                .isEqualTo("/api/workflows/" + workflowId + "/export/review-summary");
         assertThat(state(workflowId)).isEqualTo("EXPORTED");
         assertThat(auditLogRepository.findByProject(PROJECT_ID))
                 .extracting(io.throughline.application.security.AuditEntry::action)
                 .containsExactly("CONFIRM_BASELINE", "EXPORT_PRD");
+    }
+
+    @Test
+    void exportedPrdAndReviewSummaryAreCleanAndTraceable() throws Exception {
+        UUID workflowId = runToAcceptanceReady();
+        HttpResponse<String> exported = export(workflowId);
+        assertThat(exported.statusCode()).isEqualTo(200);
+
+        HttpResponse<String> prd = get("/api/workflows/" + workflowId + "/export/prd");
+        assertThat(prd.statusCode()).isEqualTo(200);
+        assertThat(prd.headers().firstValue("Content-Type").orElse("")).startsWith("text/markdown");
+        assertThat(prd.headers().firstValue("Content-Disposition").orElse("")).contains("PRD-v1.1.md");
+        assertThat(prd.headers().firstValue("X-Content-Type-Options").orElse("")).isEqualTo("nosniff");
+        assertThat(prd.body())
+                .contains("# 示例产品 PRD")
+                .contains("> - PRD 版本：PRD-v1.1")
+                .contains("> - 需求基线版本：REQ-v1.1")
+                .contains("> - 模板版本：TPL-v1.0")
+                .contains("> - 导出时间：20")
+                .contains("> - 内容 SHA-256：")
+                .doesNotContain("登录失败是否锁定账号", "建议补充登录超时的异常分支", "缺少登录超时的处理分支",
+                        "authorPrivateNotes", "clarificationHistory");
+        assertThat(get("/api/workflows/" + workflowId + "/export/prd").body()).isEqualTo(prd.body());
+
+        HttpResponse<String> summary = get("/api/workflows/" + workflowId + "/export/review-summary");
+        assertThat(summary.statusCode()).isEqualTo(200);
+        assertThat(summary.headers().firstValue("Content-Type").orElse("")).startsWith("text/markdown");
+        assertThat(summary.headers().firstValue("Content-Disposition").orElse(""))
+                .contains("PRD-v1.1-review-summary.md");
+        assertThat(summary.body())
+                .contains("# 评审摘要")
+                .contains("> - 导出 PRD 版本：PRD-v1.1")
+                .contains("**R-1**（MAJOR / MISSING_EXCEPTION / RESOLVED）")
+                .contains("处理结论：已补充超时提示与重试规则")
+                .contains("无用户决策。");
+    }
+
+    @Test
+    void exportDownloadRequiresCompletedExport() throws Exception {
+        UUID workflowId = runToAcceptanceReady();
+
+        HttpResponse<String> before = get("/api/workflows/" + workflowId + "/export/prd");
+        assertThat(before.statusCode()).isEqualTo(409);
+        assertThat(json(before).get("code").asText()).isEqualTo("PRECONDITION_FAILED");
+        assertThat(get("/api/workflows/" + workflowId + "/export/review-summary").statusCode()).isEqualTo(409);
+
+        assertThat(export(workflowId).statusCode()).isEqualTo(200);
+        assertThat(get("/api/workflows/" + workflowId + "/export/review-summary").statusCode()).isEqualTo(200);
+
+        HttpResponse<String> unknown = get("/api/workflows/" + UUID.randomUUID() + "/export/prd");
+        assertThat(unknown.statusCode()).isEqualTo(404);
+        assertThat(json(unknown).get("code").asText()).isEqualTo("NOT_FOUND");
+    }
+
+    @Test
+    void clarificationsExposeQuestionsAndAnswers() throws Exception {
+        UUID workflowId = createAndDrain();
+        HttpResponse<String> asked = get("/api/workflows/" + workflowId + "/clarifications");
+        assertThat(asked.statusCode()).isEqualTo(200);
+        JsonNode questions = json(asked);
+        assertThat(questions).hasSize(1);
+        JsonNode question = questions.get(0);
+        assertThat(question.get("questionId").asText()).isEqualTo("Q-1");
+        assertThat(question.get("question").asText()).isEqualTo("登录失败是否锁定账号？");
+        assertThat(question.get("options")).hasSize(2);
+        assertThat(question.get("recommendation").asText()).isEqualTo("锁定 15 分钟");
+        assertThat(question.get("allowsUndecided").asBoolean()).isTrue();
+        assertThat(question.get("answered").asBoolean()).isFalse();
+        assertThat(question.get("answer").isNull()).isTrue();
+        String exchangeId = question.get("exchangeId").asText();
+
+        HttpResponse<String> answered = post(
+                "/api/workflows/" + workflowId + "/clarifications/answers",
+                """
+                {"answers":{"%s":"锁定 15 分钟"},"idempotencyKey":"answer-1","expectedVersion":%d}
+                """.formatted(exchangeId, version(workflowId)),
+                MEMBER_ID,
+                "PROJECT_MEMBER");
+        assertThat(answered.statusCode()).isEqualTo(200);
+        JsonNode after = json(get("/api/workflows/" + workflowId + "/clarifications"));
+        assertThat(after.get(0).get("answered").asBoolean()).isTrue();
+        assertThat(after.get(0).get("answer").asText()).isEqualTo("锁定 15 分钟");
+        assertThat(after.get(0).get("answeredBy").asText()).isEqualTo(MEMBER_ID);
+        assertThat(after.get(0).get("answeredAt").isNull()).isFalse();
+    }
+
+    @Test
+    void artifactCanBeQueriedByVersionAndFindingsIncludeClosedHistory() throws Exception {
+        UUID workflowId = runToAcceptanceReady();
+
+        HttpResponse<String> latest = get("/api/workflows/" + workflowId + "/artifacts/PRD");
+        assertThat(latest.statusCode()).isEqualTo(200);
+        JsonNode artifact = json(latest);
+        assertThat(artifact.get("revisions")).hasSize(2);
+        assertThat(artifact.get("revisions").get(0).get("version").asText()).isEqualTo("PRD-v1.0");
+
+        HttpResponse<String> first = get("/api/workflows/" + workflowId + "/artifacts/PRD?version=PRD-v1.0");
+        assertThat(first.statusCode()).isEqualTo(200);
+        assertThat(json(first).get("latestContent").asText()).contains("# 示例产品 PRD");
+        assertThat(json(first).get("revisions")).hasSize(2);
+
+        HttpResponse<String> missing = get("/api/workflows/" + workflowId + "/artifacts/PRD?version=PRD-v9.9");
+        assertThat(missing.statusCode()).isEqualTo(404);
+        assertThat(json(missing).get("code").asText()).isEqualTo("NOT_FOUND");
+
+        HttpResponse<String> wrongType = get("/api/workflows/" + workflowId + "/artifacts/PRD?version=REQ-v1.0");
+        assertThat(wrongType.statusCode()).isEqualTo(400);
+        assertThat(json(wrongType).get("code").asText()).isEqualTo("INVALID_REQUEST");
+
+        assertThat(json(get("/api/workflows/" + workflowId + "/findings"))).isEmpty();
+        JsonNode allFindings = json(get("/api/workflows/" + workflowId + "/findings?includeClosed=true"));
+        assertThat(allFindings).hasSize(1);
+        assertThat(allFindings.get(0).get("findingId").asText()).isEqualTo("R-1");
+        assertThat(allFindings.get(0).get("prdVersion").asText()).isEqualTo("PRD-v1.0");
+        assertThat(allFindings.get(0).get("status").asText()).isEqualTo("RESOLVED");
+        assertThat(allFindings.get(0).get("severity").asText()).isEqualTo("MAJOR");
+    }
+
+    @Test
+    void handoffImportIsUnavailableWhenWorkBuddyDisabled() throws Exception {
+        HttpResponse<String> response = post(
+                "/api/handoffs/handoff-x/import",
+                "{\"payload\":\"{\\\"mode\\\":\\\"X\\\"}\"}",
+                OWNER_ID,
+                "PRODUCT_DECISION_MAKER");
+        assertThat(response.statusCode()).isEqualTo(409);
+        assertThat(json(response).get("code").asText()).isEqualTo("PRECONDITION_FAILED");
     }
 
     @Test
@@ -306,11 +437,79 @@ class WorkflowApiIT {
     }
 
     @Test
+    void streamResumesFromLastEventIdHeaderWhenProvided() throws Exception {
+        UUID workflowId = createAndDrain();
+        JsonNode fetched = json(get("/api/workflows/" + workflowId + "/events?afterSequence=0"));
+        assertThat(fetched.size()).isGreaterThanOrEqualTo(2);
+        long first = fetched.get(0).get("sequence").asLong();
+        long second = fetched.get(1).get("sequence").asLong();
+
+        HttpRequest streamRequest = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/workflows/" + workflowId + "/stream?afterSequence=0"))
+                .header("Last-Event-ID", String.valueOf(first))
+                .GET()
+                .build();
+        HttpResponse<InputStream> stream = client.send(streamRequest, HttpResponse.BodyHandlers.ofInputStream());
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(stream.body(), StandardCharsets.UTF_8))) {
+            assertThat(stream.statusCode()).isEqualTo(200);
+            String idLine = reader.readLine();
+            assertThat(idLine).startsWith("id:");
+            assertThat(idLine.substring(3).trim()).isEqualTo(String.valueOf(second));
+        }
+    }
+
+    @Test
     void unknownWorkflowReturnsNotFound() throws Exception {
         HttpResponse<String> response = get("/api/workflows/" + UUID.randomUUID());
 
         assertThat(response.statusCode()).isEqualTo(404);
         assertThat(json(response).get("code").asText()).isEqualTo("NOT_FOUND");
+    }
+
+    private UUID runToAcceptanceReady() throws Exception {
+        HttpResponse<String> created = post(
+                "/api/projects/" + PROJECT_ID + "/workflows",
+                """
+                {"templateVersion":"%s","rawRequirement":"原始需求","idempotencyKey":"start-1"}
+                """.formatted(template.version()),
+                OWNER_ID,
+                "PRODUCT_DECISION_MAKER");
+        assertThat(created.statusCode()).isEqualTo(201);
+        UUID workflowId = UUID.fromString(json(created).get("workflowId").asText());
+        drain();
+        String exchangeId = jdbcTemplate.queryForObject(
+                "SELECT exchange_id FROM throughline.clarification_exchange LIMIT 1", String.class);
+        HttpResponse<String> answered = post(
+                "/api/workflows/" + workflowId + "/clarifications/answers",
+                """
+                {"answers":{"%s":"锁定 15 分钟"},"idempotencyKey":"answer-1","expectedVersion":%d}
+                """.formatted(exchangeId, version(workflowId)),
+                MEMBER_ID,
+                "PROJECT_MEMBER");
+        assertThat(answered.statusCode()).isEqualTo(200);
+        drain();
+        HttpResponse<String> confirmed = post(
+                "/api/workflows/" + workflowId + "/baseline/confirmations",
+                """
+                {"idempotencyKey":"confirm-1","expectedVersion":%d}
+                """.formatted(version(workflowId)),
+                OWNER_ID,
+                "PRODUCT_DECISION_MAKER");
+        assertThat(confirmed.statusCode()).isEqualTo(200);
+        drain();
+        assertThat(state(workflowId)).isEqualTo("ACCEPTANCE_READY");
+        return workflowId;
+    }
+
+    private HttpResponse<String> export(UUID workflowId) throws Exception {
+        return post(
+                "/api/workflows/" + workflowId + "/export",
+                """
+                {"idempotencyKey":"export-1","expectedVersion":%d}
+                """.formatted(version(workflowId)),
+                OWNER_ID,
+                "PRODUCT_DECISION_MAKER");
     }
 
     private UUID createAndDrain() throws Exception {

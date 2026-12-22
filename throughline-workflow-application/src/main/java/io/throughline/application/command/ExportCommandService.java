@@ -1,5 +1,6 @@
 package io.throughline.application.command;
 
+import io.throughline.application.export.ExportDocuments;
 import io.throughline.application.port.StepCommit;
 import io.throughline.application.security.Actor;
 import io.throughline.application.security.AuditEntry;
@@ -16,8 +17,8 @@ import java.util.UUID;
 /**
  * 导出命令用例：确认验收后导出 Markdown PRD（技术方案 §7.8、§15）。
  *
- * <p>导出是高权限动作，只能由产品决策人触发，并写入审计记录。本里程碑只记录导出的 PRD 版本；
- * 干净的 Markdown 导出器与可追溯版本信息在 M9 落地。
+ * <p>导出是高权限动作，只能由产品决策人触发，并写入审计记录。提交迁移前先用确定性导出器渲染
+ * 干净的 PRD Markdown；渲染失败时任务抛错、事务不提交，状态保持 {@code ACCEPTANCE_READY}。
  */
 public final class ExportCommandService {
 
@@ -46,6 +47,8 @@ public final class ExportCommandService {
         }
         deps.permissions().requireRole(
                 instance.projectId(), actor.actorId(), ActorRole.PRODUCT_DECISION_MAKER);
+        // 先在事务外完成渲染校验：导出文件必须干净且带可追溯版本信息，渲染失败不得推进状态。
+        ExportDocuments.renderPrd(instance, prd, now);
         deps.commits().commit(
                 StepCommit.builder(workflowId, instance.projectId())
                         .command(new WorkflowCommand.ExportPrd(

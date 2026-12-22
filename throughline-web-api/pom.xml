@@ -20,6 +20,12 @@
       <artifactId>throughline-workflow-application</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- 半自动交接包导入端点：复用外部 Agent 层已落地的 HandoffService。 -->
+    <dependency>
+      <groupId>io.throughline</groupId>
+      <artifactId>throughline-external-agent</artifactId>
+      <version>${project.version}</version>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>
