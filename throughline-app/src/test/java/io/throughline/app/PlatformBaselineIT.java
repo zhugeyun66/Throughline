@@ -70,9 +70,10 @@ class PlatformBaselineIT {
     }
 
     @Test
-    void healthEndpointIsUp() throws Exception {
+    void healthEndpointIsUpAndEchoesTraceId() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/actuator/health"))
+                .header("X-Trace-Id", "trace-baseline-0001")
                 .GET()
                 .build();
         HttpResponse<String> response =
@@ -80,5 +81,24 @@ class PlatformBaselineIT {
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"status\":\"UP\"");
+        assertThat(response.headers().firstValue("X-Trace-Id").orElse("")).isEqualTo("trace-baseline-0001");
+    }
+
+    @Test
+    void prometheusEndpointExposesBusinessAndContextGauges() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/actuator/prometheus"))
+                .GET()
+                .build();
+        HttpResponse<String> response =
+                HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("throughline_workflows{")
+                .contains("throughline_agent_runs{")
+                .contains("throughline_review_findings{")
+                .contains("throughline_context_sessions{")
+                .contains("throughline_sse_subscribers");
     }
 }

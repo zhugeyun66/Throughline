@@ -210,7 +210,7 @@ M1–M9 覆盖需求 → PRD 闭环；设计 / 开发 / 测试 / 运维部署的
 - 验收：关闭开关后核心流程完整可用；检索结果只作参考，不替代固定事实文档；不存在重复工具注册与 Agent 调度；普通 Agent 不能通过工具冻结基线或写正式 PRD。
 - 不做：写操作工具。
 
-### M11 生产化（阶段五）
+### M11 生产化（阶段五）— 已完成，tag `M11`
 
 - 范围：审计与合规、限流熔断、上下文归档与分区、指标与链路、评测集、CI 流水线、部署与运维手册；按并发决定是否拆 Worker / 上下文库 / 引入消息队列。
 - 验收：方案 §20 验收要点逐条可演示；关键指标可观测；故障恢复演练通过。
@@ -257,13 +257,16 @@ flowchart LR
 | Boot 4 的自动配置模块化与 Jackson 3 默认 | 依赖或序列化行为与经验不同 | 以 Boot BOM 为准；需要 Jackson 2 的组件显式确认；M0 建立依赖审计手段 |
 | 前端工作量 | 拖慢整体 | 独立里程碑，后端先行（M9） |
 
-## 10. 下一步（M11 任务清单）
+## 10. 后续（D5 全流程扩展立项）
 
-1. 从 `main` 切出 `milestone/M11-production`，按技术方案 §16、§19、§20 推进生产化。
-2. 审计与合规、脱敏与密钥管理、限流熔断与错误预算。
-3. 上下文归档与分区、指标与链路（Prometheus / OTLP）、评测集与回归基准。
-4. CI 流水线、部署与运维手册；按并发评估是否拆分 Worker / 上下文库 / 引入消息队列。
-5. `mvn -B verify` 通过后合并并打 tag `M11`。
+M1–M11 已完成需求 → PRD 闭环与生产化基线。按 D5 范围策略，后续设计、开发、测试、运维部署阶段需单独立项，
+先补充技术方案再排里程碑：
+
+1. 设计阶段：设计稿/接口契约产物、设计评审角色与质量门禁。
+2. 开发阶段：代码任务拆解、受控仓库/分支工作区、代码评审与合并门禁。
+3. 测试阶段：测试用例/自动化测试生成、缺陷闭环与发布准入。
+4. 运维部署阶段：发布单、环境配置、灰度与回滚、线上观测与事故复盘。
+5. 持续演进：独立 Worker / 上下文实例 / 消息队列拆分、分区启用与评测集接入真实历史需求。
 
 ## 11. 变更记录
 
@@ -285,3 +288,4 @@ flowchart LR
 | v1.13 | 2026-12-22 | M8 完成：新增 `throughline-external-agent`（HTTP / 受限进程 / 仅人工交接三种传输、有限重试与退避、熔断、交接包与导入审计、评审隔离守卫）与 `throughline-codex-connector`、`throughline-workbuddy-connector`（分别实现分析师 / 顾问 / 评审员与作者 / 专家端口）；连接器模块构建期禁止数据库依赖；应用在连接器启用时装配真实工作流执行器；验收测试覆盖超时与失败不留运行中伪状态、重试不产生重复产物、交接导入保留输入摘要与人工审计；说明写入 `docs/external-connectors.md`；下一步进入 M9 |
 | v1.14 | 2026-12-22 | M9 完成：模板引擎新增干净的 PRD Markdown 导出器（允许列表清洗、标题后写入 PRD / 需求基线 / 模板版本、导出时间与内容哈希、渲染失败不推进状态）与评审摘要单独导出；Web API 新增导出下载、交接包导入端点、澄清问答查询、产物按版本查询、含已关闭问题的评审对照与 SSE `Last-Event-ID` 补取；新增独立前端 `throughline-workbench`（React 19 + TypeScript + Vite 三栏工作台，阶段流程 / 产物与对话 / 决策收件箱，SSE 去重补取与断线重连一致，自动处理 / 等待用户 / 技术失败三态区分）；后端 383 个测试（template-engine 行覆盖率 98.36%、workflow-application 85.51%），前端 15 个 vitest 用例与生产构建通过；说明写入 `docs/export-and-workbench.md`；下一步进入 M10 |
 | v1.15 | 2026-12-22 | M10 完成：新增 `throughline-spring-ai-support`（全部经总开关 `throughline.ai.enabled` 与子开关隔离）：直连模型经 Spring AI `ChatClient` + `AiObservationAdvisor`/`KnowledgeReferenceAdvisor`，输出仍由自研 `ContractValidator` 校验且不写状态；知识 ETL（审批门禁、确定性切片、索引版本、引用编号）+ Spring AI `VectorStore`（PgVectorStore / SimpleVectorStore 测试替身）检索与项目/密级/生效期/版本过滤；只读 MCP 工具网关（`POST /mcp` JSON-RPC、5 个白名单工具、参数 Schema、滑动窗口限流、权限校验、调用审计）；Micrometer AI 指标；Flyway V5 新增知识文档/切片与工具审计表；解决 Spring AI 与 AgentScope/Hibernate 的 victools/networknt/antlr4 依赖冲突（ADR-0001 M10 结果）；关闭开关时核心流程完整可用且无 AI Bean；新增 45 个模块单元测试（行覆盖率 86.41%）与 4 个应用集成测试，全仓 433 个测试通过；说明写入 `docs/spring-ai-support.md`；下一步进入 M11 |
+| v1.16 | 2026-12-22 | M11 完成：新增 `throughline-observability`（traceId/MDC 与 `X-Trace-Id`、HTTP API 滑动窗口限流 429 `RATE_LIMITED`、敏感信息脱敏、请求/限流指标）；持久化新增 V6 生产索引与上下文 V2 归档索引；新增上下文定时归档脱敏（`AgentContextRetentionService` / `ContextRetentionScheduler`，超期关闭或过期会话归档）；新增产品决策人审计查询端点 `GET /api/projects/{projectId}/audit`；`/actuator/prometheus` 接入 Micrometer Prometheus 并绑定工作流/Agent/评审/决策/知识/上下文/SSE 指标；新增离线评测集 4 个案例与确定性不变量运行器（`EvaluationSetTest`）；新增 Worker 崩溃租约回收故障恢复演练测试；补齐 GitHub Actions CI（后端 verify + 依赖审计 + 前端测试构建）与 `docs/deployment-and-operations.md`、`docs/evaluation-set.md` 运维手册；全仓 449 个测试通过（observability 行覆盖率 85.71%）；说明写入 `docs/deployment-and-operations.md` 与 `docs/evaluation-set.md`；下一步进入 D5 全流程扩展立项 |

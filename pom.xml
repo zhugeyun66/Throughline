@@ -25,6 +25,7 @@
     <module>throughline-codex-connector</module>
     <module>throughline-workbuddy-connector</module>
     <module>throughline-spring-ai-support</module>
+    <module>throughline-observability</module>
     <module>throughline-app</module>
   </modules>
 

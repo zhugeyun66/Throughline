@@ -1,5 +1,8 @@
 package io.throughline.web.api.sse;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.throughline.application.port.CommittedEventPublisher;
 import io.throughline.application.port.WorkflowEventStream;
 import io.throughline.web.api.dto.WorkflowResponses;
@@ -27,6 +30,16 @@ public class SseEventHub implements CommittedEventPublisher {
     private static final long TIMEOUT_MILLIS = 30 * 60 * 1000L;
 
     private final Map<UUID, List<SseEmitter>> subscribers = new ConcurrentHashMap<>();
+    private final Counter subscribeCounter;
+    private final Counter replayedEventsCounter;
+    private final Counter publishedEventsCounter;
+
+    public SseEventHub(MeterRegistry metrics) {
+        this.subscribeCounter = Counter.builder("throughline.sse.subscribes").register(metrics);
+        this.replayedEventsCounter = Counter.builder("throughline.sse.replayed_events").register(metrics);
+        this.publishedEventsCounter = Counter.builder("throughline.sse.published_events").register(metrics);
+        Gauge.builder("throughline.sse.subscribers", this, SseEventHub::totalSubscribers).register(metrics);
+    }
 
     /** 订阅工作流事件；先补取 {@code afterSequence} 之后的历史事件。 */
     public SseEmitter subscribe(UUID workflowId, long afterSequence, WorkflowEventStream stream) {
@@ -37,17 +50,28 @@ public class SseEventHub implements CommittedEventPublisher {
         emitter.onCompletion(() -> emitters.remove(emitter));
         emitter.onTimeout(() -> emitters.remove(emitter));
         emitter.onError(error -> emitters.remove(emitter));
-        stream.findAfter(workflowId, afterSequence).forEach(event -> send(emitter, event));
+        subscribeCounter.increment();
+        List<WorkflowEvent> missed = stream.findAfter(workflowId, afterSequence);
+        if (!missed.isEmpty()) {
+            replayedEventsCounter.increment(missed.size());
+        }
+        missed.forEach(event -> send(emitter, event));
         return emitter;
     }
 
     @Override
     public void publish(List<WorkflowEvent> committedEvents) {
         for (WorkflowEvent event : committedEvents) {
+            publishedEventsCounter.increment();
             for (SseEmitter emitter : subscribers.getOrDefault(event.workflowId(), List.of())) {
                 send(emitter, event);
             }
         }
+    }
+
+    /** 当前所有工作流的 SSE 订阅连接总数（用于可观测性指标）。 */
+    public int totalSubscribers() {
+        return subscribers.values().stream().mapToInt(List::size).sum();
     }
 
     /** 当前订阅连接数。 */

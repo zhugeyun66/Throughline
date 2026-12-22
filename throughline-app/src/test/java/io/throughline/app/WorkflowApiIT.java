@@ -98,6 +98,7 @@ class WorkflowApiIT {
     private final HttpClient client = HttpClient.newHttpClient();
     private TemplateVersion template;
     private OutboxWorker worker;
+    private List<io.throughline.persistence.outbox.TypedOutboxHandler> outboxHandlers;
 
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) {
@@ -145,10 +146,11 @@ class WorkflowApiIT {
                 CLOCK);
         PrdWorkflowTaskExecutor steps =
                 new PrdWorkflowTaskExecutor(stepDependencies, agents, agents, agents, agents);
+        outboxHandlers = List.of(new AgentTaskOutboxHandler(
+                jsonCodec, new SessionAwareTaskExecutor(steps, sessions, statePort, CLOCK)));
         worker = new OutboxWorker(
                 outboxRepository,
-                List.of(new AgentTaskOutboxHandler(
-                        jsonCodec, new SessionAwareTaskExecutor(steps, sessions, statePort, CLOCK))),
+                outboxHandlers,
                 Duration.ofMinutes(5),
                 CLOCK);
     }
@@ -487,6 +489,108 @@ class WorkflowApiIT {
     }
 
     @Test
+    void auditEndpointRequiresDecisionMakerAndReturnsHighPrivilegeActions() throws Exception {
+        UUID workflowId = runToAcceptanceReady();
+        assertThat(export(workflowId).statusCode()).isEqualTo(200);
+
+        HttpResponse<String> ownerView = getWithActor(
+                "/api/projects/" + PROJECT_ID + "/audit", OWNER_ID, "PRODUCT_DECISION_MAKER");
+        assertThat(ownerView.statusCode()).isEqualTo(200);
+        JsonNode entries = json(ownerView);
+        assertThat(entries.findValuesAsText("action")).containsExactly("CONFIRM_BASELINE", "EXPORT_PRD");
+        assertThat(entries.get(0).get("actorId").asText()).isEqualTo(OWNER_ID);
+        assertThat(entries.get(0).get("actorRole").asText()).isEqualTo("PRODUCT_DECISION_MAKER");
+        assertThat(entries.get(0).get("workflowId").asText()).isEqualTo(workflowId.toString());
+        assertThat(entries.get(0).get("idempotencyKey").asText()).isEqualTo("confirm-1");
+        assertThat(entries.get(1).get("resourceVersion").asText()).isEqualTo("PRD-v1.1");
+        assertThat(entries.get(1).get("occurredAt").isNull()).isFalse();
+
+        HttpResponse<String> memberView = getWithActor(
+                "/api/projects/" + PROJECT_ID + "/audit", MEMBER_ID, "PROJECT_MEMBER");
+        assertThat(memberView.statusCode()).isEqualTo(403);
+        assertThat(json(memberView).get("code").asText()).isEqualTo("PERMISSION_DENIED");
+
+        HttpResponse<String> anonymous = get("/api/projects/" + PROJECT_ID + "/audit");
+        assertThat(anonymous.statusCode()).isEqualTo(401);
+        assertThat(json(anonymous).get("code").asText()).isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
+    void expiredWorkerLeaseIsRecoveredWithoutDuplicateArtifactsOrEvents() throws Exception {
+        HttpResponse<String> created = post(
+                "/api/projects/" + PROJECT_ID + "/workflows",
+                """
+                {"templateVersion":"%s","rawRequirement":"原始需求","idempotencyKey":"start-1"}
+                """.formatted(template.version()),
+                OWNER_ID,
+                "PRODUCT_DECISION_MAKER");
+        assertThat(created.statusCode()).isEqualTo(201);
+        UUID workflowId = UUID.fromString(json(created).get("workflowId").asText());
+        assertThat(state(workflowId)).isEqualTo("REQUIREMENT_CLARIFYING");
+
+        // 模拟 Worker 领取任务后进程崩溃：任务停留在 CLAIMED 且租约未到期
+        var claimed = outboxRepository.claimNext(
+                "crashed-worker", CLOCK.instant().plusSeconds(1), Duration.ofMinutes(5));
+        assertThat(claimed).isPresent();
+        OutboxWorker earlyWorker = new OutboxWorker(
+                outboxRepository, outboxHandlers, Duration.ofMinutes(5), CLOCK);
+        assertThat(earlyWorker.processNext("worker-early")).isEmpty();
+        assertThat(state(workflowId)).isEqualTo("REQUIREMENT_CLARIFYING");
+
+        // 新 Worker 在租约过期后接管同一任务，幂等处理且不产生重复产物
+        OutboxWorker recoveredWorker = new OutboxWorker(
+                outboxRepository, outboxHandlers, Duration.ofMinutes(5),
+                Clock.fixed(NOW.plusSeconds(302), ZoneOffset.UTC));
+        assertThat(recoveredWorker.processNext("worker-recovered")).isPresent();
+        drainWith(recoveredWorker);
+        assertThat(state(workflowId)).isEqualTo("WAITING_USER_CLARIFICATION");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status || ':' || claimed_by || ':' || attempts FROM throughline.outbox_event WHERE event_id = ?",
+                String.class, claimed.get().eventId())).isEqualTo("PROCESSED:worker-recovered:2");
+
+        String exchangeId = jdbcTemplate.queryForObject(
+                "SELECT exchange_id FROM throughline.clarification_exchange LIMIT 1", String.class);
+        assertThat(post(
+                "/api/workflows/" + workflowId + "/clarifications/answers",
+                """
+                {"answers":{"%s":"锁定 15 分钟"},"idempotencyKey":"answer-1","expectedVersion":%d}
+                """.formatted(exchangeId, version(workflowId)),
+                MEMBER_ID,
+                "PROJECT_MEMBER").statusCode()).isEqualTo(200);
+        drainWith(recoveredWorker);
+        assertThat(post(
+                "/api/workflows/" + workflowId + "/baseline/confirmations",
+                """
+                {"idempotencyKey":"confirm-1","expectedVersion":%d}
+                """.formatted(version(workflowId)),
+                OWNER_ID,
+                "PRODUCT_DECISION_MAKER").statusCode()).isEqualTo(200);
+        drainWith(recoveredWorker);
+        assertThat(state(workflowId)).isEqualTo("ACCEPTANCE_READY");
+        assertThat(post(
+                "/api/workflows/" + workflowId + "/export",
+                """
+                {"idempotencyKey":"export-1","expectedVersion":%d}
+                """.formatted(version(workflowId)),
+                OWNER_ID,
+                "PRODUCT_DECISION_MAKER").statusCode()).isEqualTo(200);
+        assertThat(state(workflowId)).isEqualTo("EXPORTED");
+
+        JsonNode prdArtifact = json(get("/api/workflows/" + workflowId + "/artifacts/PRD"));
+        assertThat(prdArtifact.get("revisions").findValuesAsText("version"))
+                .containsExactly("PRD-v1.0", "PRD-v1.1");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM throughline.outbox_event WHERE status <> 'PROCESSED'", Integer.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(DISTINCT sequence) FROM throughline.workflow_event WHERE workflow_id = ?",
+                Integer.class, workflowId)).isEqualTo((int) jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM throughline.workflow_event WHERE workflow_id = ?", Integer.class, workflowId));
+        assertThat(auditLogRepository.findByProject(PROJECT_ID))
+                .extracting(io.throughline.application.security.AuditEntry::action)
+                .containsExactly("CONFIRM_BASELINE", "EXPORT_PRD");
+    }
+
+    @Test
     void unknownWorkflowReturnsNotFound() throws Exception {
         HttpResponse<String> response = get("/api/workflows/" + UUID.randomUUID());
 
@@ -553,8 +657,12 @@ class WorkflowApiIT {
     }
 
     private void drain() {
+        drainWith(worker);
+    }
+
+    private void drainWith(OutboxWorker targetWorker) {
         for (int attempt = 0; attempt < 50; attempt++) {
-            if (worker.processNext("worker-1").isEmpty()) {
+            if (targetWorker.processNext("worker-1").isEmpty()) {
                 return;
             }
         }
@@ -588,6 +696,16 @@ class WorkflowApiIT {
     private HttpResponse<String> get(String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + path))
+                .GET()
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> getWithActor(String path, String actorId, String role) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + path))
+                .header("X-Actor-Id", actorId)
+                .header("X-Actor-Role", role)
                 .GET()
                 .build();
         return client.send(request, HttpResponse.BodyHandlers.ofString());
