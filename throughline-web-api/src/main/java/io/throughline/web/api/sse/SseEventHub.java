@@ -56,6 +56,10 @@ public class SseEventHub implements CommittedEventPublisher {
             replayedEventsCounter.increment(missed.size());
         }
         missed.forEach(event -> send(emitter, event));
+        if (missed.isEmpty()) {
+            // 没有可补取事件时也立即写一条 SSE 注释，冲刷响应头，让浏览器 EventSource 进入 open 状态
+            sendComment(emitter, "connected");
+        }
         return emitter;
     }
 
@@ -77,6 +81,14 @@ public class SseEventHub implements CommittedEventPublisher {
     /** 当前订阅连接数。 */
     public int subscriberCount(UUID workflowId) {
         return subscribers.getOrDefault(workflowId, List.of()).size();
+    }
+
+    private void sendComment(SseEmitter emitter, String comment) {
+        try {
+            emitter.send(SseEmitter.event().comment(comment));
+        } catch (IOException | IllegalStateException e) {
+            subscribers.values().forEach(emitters -> emitters.remove(emitter));
+        }
     }
 
     private void send(SseEmitter emitter, WorkflowEvent event) {

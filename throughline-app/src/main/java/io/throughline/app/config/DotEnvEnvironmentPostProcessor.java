@@ -36,6 +36,10 @@ public class DotEnvEnvironmentPostProcessor implements EnvironmentPostProcessor 
         if (environment.getPropertySources().contains(PROPERTY_SOURCE_NAME)) {
             return;
         }
+        // 测试环境禁用本地 .env（避免开发机上的 DEMO/连接器开关污染集成测试）；系统属性优先。
+        if ("false".equalsIgnoreCase(System.getProperty("throughline.dotenv.enabled", "true"))) {
+            return;
+        }
         Path file = locate();
         if (file == null) {
             return;

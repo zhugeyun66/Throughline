@@ -188,6 +188,12 @@ cp .env.example .env   # 首次使用；仓库中通常已存在本地 .env，�
 | `THROUGHLINE_SECURITY_MEMBERS_0_*` / `_1_*` | 首版权限骨架成员（项目、操作人、角色） | `project-1` / `owner-1` / `PRODUCT_DECISION_MAKER` |
 | `THROUGHLINE_OBSERVABILITY_ENABLED` | 是否启用链路/限流/指标过滤器 | `true` |
 | `THROUGHLINE_AI_ENABLED` | Spring AI 可选增强总开关 | `false` |
+| `THROUGHLINE_DEMO_ENABLED` | 本地演示模式：用可回放 Fake Agent 充当四个角色，无需 Codex/WorkBuddy 连接器即可跑通澄清→冻结→评审→导出 | 本地 `true`；**生产必须 `false`** |
+| `THROUGHLINE_WORKER_ENABLED` | Outbox 定时消费器（自动推进待处理 Agent 任务）；仅当存在 Agent 执行器时生效 | 本地演示 `true`；生产按部署形态显式开启 |
+
+> **本地没有真实连接器时**：必须同时设置 `THROUGHLINE_DEMO_ENABLED=true` 与 `THROUGHLINE_WORKER_ENABLED=true`，否则创建的工作流会停在 `REQUIREMENT_CLARIFYING`（Outbox 里有待处理任务但没有角色 Agent 与消费者），且 SSE 订阅看起来像"一直连接事件流中…"。两项修改后需重启后端。
+>
+> 测试上下文会自动忽略本地 `.env`（`throughline.dotenv.enabled=false`），不受本机开关影响。
 
 生效方式与优先级：
 

@@ -52,6 +52,15 @@ throughline:
       - project: ${THROUGHLINE_SECURITY_MEMBERS_1_PROJECT:}
         actor: ${THROUGHLINE_SECURITY_MEMBERS_1_ACTOR:}
         role: ${THROUGHLINE_SECURITY_MEMBERS_1_ROLE:PROJECT_MEMBER}
+  # 本地演示模式：使用可回放 Fake Agent 跑通完整闭环（仅开发/演示；生产保持 false）
+  demo:
+    enabled: ${THROUGHLINE_DEMO_ENABLED:false}
+  # Outbox Worker 定时轮询（仅当连接器或演示模式装配出 Agent 执行器时生效）
+  # 默认关闭：本地演示请在 .env 设 THROUGHLINE_WORKER_ENABLED=true；生产按部署形态显式开启。
+  worker:
+    enabled: ${THROUGHLINE_WORKER_ENABLED:false}
+    poll-interval: PT1S
+    initial-delay: PT3S
   # 外部 Agent 连接器：默认关闭；启用后由 AgentWorkflowConfiguration 装配真实工作流执行器。
   codex:
     enabled: false

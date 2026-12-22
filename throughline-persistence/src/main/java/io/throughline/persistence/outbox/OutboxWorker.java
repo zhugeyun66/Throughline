@@ -40,6 +40,11 @@ public class OutboxWorker {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    /** 是否装配了任务处理器；未配置任何连接器或演示 Agent 时为空。 */
+    public boolean hasHandlers() {
+        return !handlers.isEmpty();
+    }
+
     /** 领取并处理下一个任务；没有可处理任务时返回空。 */
     public Optional<ProcessOutcome> processNext(String workerId) {
         Objects.requireNonNull(workerId, "workerId");
