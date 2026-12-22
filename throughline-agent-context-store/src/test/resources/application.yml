@@ -1,0 +1,7 @@
+spring:
+  flyway:
+    # 上下文存储使用自己的迁移器（AgentContextSchemaInitializer），不启用业务 Flyway 自动配置。
+    enabled: false
+  datasource:
+    hikari:
+      maximum-pool-size: 4

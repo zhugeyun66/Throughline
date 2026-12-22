@@ -11,6 +11,7 @@
 - 状态迁移表：[`docs/state-machine.md`](docs/state-machine.md)
 - PRD Markdown 约定：[`docs/prd-markdown-conventions.md`](docs/prd-markdown-conventions.md)
 - Agent 端口与输出契约：[`docs/agent-contracts.md`](docs/agent-contracts.md)
+- Agent 上下文存储与会话隔离：[`docs/agent-context-store.md`](docs/agent-context-store.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
 
 ## 技术基线
