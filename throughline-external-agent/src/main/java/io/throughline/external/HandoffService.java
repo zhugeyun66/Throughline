@@ -28,6 +28,11 @@ public final class HandoffService {
         return store.export(request, instructions, now);
     }
 
+    /** 按编号读取交接包。 */
+    public Optional<HandoffPackage> findPackage(String packageId) {
+        return store.findPackage(packageId);
+    }
+
     /** 查询是否已有人工导入结果。 */
     public Optional<ImportedHandoff> findImported(String idempotencyKey) {
         return store.findImported(idempotencyKey);

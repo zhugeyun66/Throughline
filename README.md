@@ -14,6 +14,7 @@
 - Agent 上下文存储与会话隔离：[`docs/agent-context-store.md`](docs/agent-context-store.md)
 - Web API、权限骨架与事件流：[`docs/web-api.md`](docs/web-api.md)
 - 外部 Agent 连接器：[`docs/external-connectors.md`](docs/external-connectors.md)
+- 导出与三栏工作台：[`docs/export-and-workbench.md`](docs/export-and-workbench.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
 
 ## 技术基线
@@ -29,6 +30,19 @@ mvn -B verify
 ```
 
 本地开发数据库：`docker compose up -d`（需要 Docker）。自动化测试使用 embedded-postgres，不依赖 Docker。
+
+## 前端工作台
+
+`throughline-workbench/` 是 React + TypeScript + Vite 三栏工作台，开发时将 `/api` 代理到 `http://localhost:8080`：
+
+```bash
+cd throughline-workbench
+npm install
+npm run dev
+npm test
+```
+
+详见 [`docs/export-and-workbench.md`](docs/export-and-workbench.md)。
 
 ## 分支与提交
 

@@ -61,6 +61,11 @@ public class ApiExceptionHandler {
         return build(HttpStatus.NOT_FOUND, "NOT_FOUND", e.getMessage(), request);
     }
 
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiError> resourceNotFound(ResourceNotFoundException e, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "NOT_FOUND", e.getMessage(), request);
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiError> preconditionFailed(IllegalStateException e, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, "PRECONDITION_FAILED", e.getMessage(), request);

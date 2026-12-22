@@ -45,6 +45,8 @@ M8 交付物说明。代码在 `throughline-external-agent`、`throughline-codex
 `MANUAL_REQUIRED` 结束本次调用；人工导入结果后，同一幂等键的下次调用直接复用导入结果。
 
 导入保留输入摘要、操作人与时间，并通过 `AuditRecorder` 写入 `HANDOFF_IMPORT` 审计记录。
+M9 起可通过 `POST /api/handoffs/{packageId}/import` 导入（需启用 WorkBuddy 连接器并校验项目权限），
+请求体为 `{"payload":"<契约 JSON 对象>"}`；同一任务重复导入不重复写审计。
 
 ## 6. 外部 Agent 无数据库写权限
 
@@ -78,4 +80,4 @@ throughline:
 
 - RAG、MCP 与 Spring AI 增强（M10）。
 - 外部 Agent 侧的具体协议细节：接口形态仍待技术验证，连接器只依赖已定义的传输契约。
-- 交接包导入的 HTTP 端点（当前通过 `HandoffService` 编程调用）。
+- 交接包列表 / 状态查询与工作台内导入界面（M9 只提供导入 HTTP 端点）。

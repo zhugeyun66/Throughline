@@ -85,6 +85,7 @@ public final class WorkflowResponses {
      * @param description           说明
      * @param prdEvidence           PRD 依据
      * @param suggestion            修订建议
+     * @param resolution            处理结论（已解决、撤回或申辩时）
      * @param relatedRequirementIds 关联需求编号
      */
     public record Finding(
@@ -96,6 +97,7 @@ public final class WorkflowResponses {
             String description,
             String prdEvidence,
             String suggestion,
+            String resolution,
             Set<String> relatedRequirementIds) {
     }
 
@@ -118,6 +120,39 @@ public final class WorkflowResponses {
             String status,
             Set<String> relatedRequirementIds,
             String relatedConsultationId) {
+    }
+
+    /**
+     * 一次澄清问答（界面中栏对话与右栏收件箱的待回答问题）。
+     *
+     * @param exchangeId      问答编号（回答时作为 answers 的键）
+     * @param questionId      问题编号
+     * @param question        问题
+     * @param reason          提问原因
+     * @param options         可选项
+     * @param impact          不回答的影响
+     * @param recommendation  推荐项
+     * @param allowsUndecided 是否支持“暂不确定”
+     * @param answer          用户回答，未回答时为 null
+     * @param answeredBy      回答人
+     * @param askedAt         提问时间
+     * @param answeredAt      回答时间
+     * @param answered        是否已回答
+     */
+    public record Clarification(
+            String exchangeId,
+            String questionId,
+            String question,
+            String reason,
+            List<String> options,
+            String impact,
+            String recommendation,
+            boolean allowsUndecided,
+            String answer,
+            String answeredBy,
+            Instant askedAt,
+            Instant answeredAt,
+            boolean answered) {
     }
 
     /**
