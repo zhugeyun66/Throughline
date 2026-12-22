@@ -17,6 +17,7 @@
 - 导出与三栏工作台：[`docs/export-and-workbench.md`](docs/export-and-workbench.md)
 - Spring AI 可选增强：[`docs/spring-ai-support.md`](docs/spring-ai-support.md)
 - 启动与部署流程：[`docs/startup-and-deployment-guide.md`](docs/startup-and-deployment-guide.md)
+- 三栏工作台操作说明手册：[`docs/operation-manual.md`](docs/operation-manual.md)
 - 部署与运维手册：[`docs/deployment-and-operations.md`](docs/deployment-and-operations.md)
 - 离线评测集：[`docs/evaluation-set.md`](docs/evaluation-set.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
