@@ -38,9 +38,8 @@ Java 17、Spring Boot 4.2.1、Maven 多模块、PostgreSQL、Flyway、AgentScope
 # 1. 本地数据库（Docker，pgvector/pgvector:pg17，自动建库/ schema / vector 扩展）
 docker compose up -d
 
-# 2. 本地启动后端（Windows 运行 .\scripts\start-local.ps1 会自动读取 .env；
-#    下方 java 命令不读取 .env，Linux/Git Bash 需先：set -a; source .env; set +a）
-#    首次启动自动执行 Flyway 建表
+# 2. 本地启动后端（application.yml 已通过 spring.config.import 尝试读取工作目录/上级目录的 .env；
+#    Windows 也可运行 .\scripts\start-local.ps1；首次启动自动执行 Flyway 建表）
 java -jar throughline-app/target/throughline-app-0.1.0-SNAPSHOT-exec.jar
 
 # 3. 开发模式启动三栏工作台（http://localhost:5173，/api 代理到 8080）
