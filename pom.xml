@@ -17,6 +17,8 @@
     <module>throughline-artifact-domain</module>
     <module>throughline-template-engine</module>
     <module>throughline-workflow-application</module>
+    <module>throughline-agent-context-store</module>
+    <module>throughline-agentscope-adapter</module>
     <module>throughline-persistence</module>
     <module>throughline-app</module>
   </modules>
