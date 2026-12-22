@@ -1,0 +1,75 @@
+[
+  {
+    "caseId": "login-lockout",
+    "title": "账号登录失败锁定与超时重试",
+    "requirements": [
+      {"id": "S-1", "kind": "SCOPE", "confirmed": true, "statement": "本期范围：账号登录、失败锁定与超时重试"},
+      {"id": "N-1", "kind": "NON_GOAL", "confirmed": true, "statement": "非目标：第三方 OAuth 登录"},
+      {"id": "F-1", "kind": "FUNCTIONAL", "confirmed": true, "statement": "用户可以使用账号密码登录"},
+      {"id": "F-2", "kind": "FUNCTIONAL", "confirmed": true, "statement": "连续失败五次锁定账号十五分钟"}
+    ],
+    "prdMarkdown": "# 账号登录与失败锁定 PRD\n\n## 文档信息 {#document_info}\n- 模板版本：TPL-v1.0\n- 模板哈希：abc\n\n## 功能需求 {#functional_requirements}\n\n### F-01 账号密码登录\n- 编号：F-01\n- 规则：连续失败五次锁定十五分钟\n- 异常：超时提示重试\n\n### F-02 失败锁定\n- 编号：F-02\n- 验收：锁定后十五分钟内拒绝登录\n\n<!-- 作者私有说明：此处不可导出 -->\n",
+    "coverage": {"F-1": ["functional_requirements"], "F-2": ["functional_requirements"]},
+    "findings": [
+      {"id": "R-1", "severity": "MAJOR", "status": "RESOLVED", "evidence": "PRD F-01 异常分支"},
+      {"id": "R-2", "severity": "MINOR", "status": "WITHDRAWN", "evidence": ""}
+    ],
+    "decisions": [
+      {"id": "D-1", "type": "BASELINE_CHANGE", "status": "APPROVED"},
+      {"id": "D-2", "type": "SCOPE_ADDITION", "status": "REJECTED"}
+    ],
+    "autoRevisionRounds": 1
+  },
+  {
+    "caseId": "checkout-approval",
+    "title": "订单提交与审批流",
+    "requirements": [
+      {"id": "S-1", "kind": "SCOPE", "confirmed": true, "statement": "本期范围：订单提交与两级审批"},
+      {"id": "N-1", "kind": "NON_GOAL", "confirmed": true, "statement": "非目标：自动开票"},
+      {"id": "F-1", "kind": "FUNCTIONAL", "confirmed": true, "statement": "提交订单后进入审批"},
+      {"id": "F-2", "kind": "FUNCTIONAL", "confirmed": true, "statement": "审批拒绝后订单退回并通知提交人"}
+    ],
+    "prdMarkdown": "# 订单提交与审批流 PRD\n\n## 功能需求 {#functional_requirements}\n\n### F-01 订单提交\n- 编号：F-01\n- 验收：提交后生成待审批单\n\n### F-02 审批拒绝\n- 编号：F-02\n- 异常：拒绝后通知提交人\n\n## 异常与边界 {#exceptions_boundaries}\n\n重复提交按幂等键去重。\n",
+    "coverage": {"F-1": ["functional_requirements"], "F-2": ["functional_requirements", "exceptions_boundaries"]},
+    "findings": [
+      {"id": "R-1", "severity": "BLOCKER", "status": "RESOLVED", "evidence": "PRD F-02 异常分支"}
+    ],
+    "decisions": [
+      {"id": "D-1", "type": "EXPERT_ADVICE", "status": "APPROVED"}
+    ],
+    "autoRevisionRounds": 0
+  },
+  {
+    "caseId": "review-loop-convergence",
+    "title": "评审问题自动修订收敛",
+    "requirements": [
+      {"id": "S-1", "kind": "SCOPE", "confirmed": true, "statement": "本期范围：评审问题自动修订"},
+      {"id": "N-1", "kind": "NON_GOAL", "confirmed": true, "statement": "非目标：跨项目检索"},
+      {"id": "F-1", "kind": "FUNCTIONAL", "confirmed": true, "statement": "评审问题可定位并跟踪到关闭"},
+      {"id": "F-2", "kind": "FUNCTIONAL", "confirmed": true, "statement": "自动修订最多三轮"}
+    ],
+    "prdMarkdown": "# 评审问题自动修订 PRD\n\n## 功能需求 {#functional_requirements}\n\n### F-01 问题定位\n- 编号：F-01\n- 验收：问题关联到需求条目\n\n### F-02 自动修订\n- 编号：F-02\n- 规则：最多三轮自动修订\n\n| 状态 | 含义 |\n| --- | --- |\n| OPEN | 未关闭 |\n| RESOLVED | 已解决 |\n",
+    "coverage": {"F-1": ["functional_requirements"], "F-2": ["functional_requirements"]},
+    "findings": [
+      {"id": "R-1", "severity": "MAJOR", "status": "RESOLVED", "evidence": "PRD F-02 规则"},
+      {"id": "R-2", "severity": "MINOR", "status": "RESOLVED", "evidence": ""},
+      {"id": "R-3", "severity": "SUGGESTION", "status": "WITHDRAWN", "evidence": ""}
+    ],
+    "decisions": [],
+    "autoRevisionRounds": 2
+  },
+  {
+    "caseId": "export-sanitization",
+    "title": "导出内容安全清洗与可追溯信息",
+    "requirements": [
+      {"id": "S-1", "kind": "SCOPE", "confirmed": true, "statement": "本期范围：导出安全"},
+      {"id": "N-1", "kind": "NON_GOAL", "confirmed": true, "statement": "非目标：执行文档内指令"},
+      {"id": "F-1", "kind": "FUNCTIONAL", "confirmed": true, "statement": "导出文件忽略内嵌 HTML 与危险链接"}
+    ],
+    "prdMarkdown": "# 导出安全 PRD\n\n## 功能需求 {#functional_requirements}\n\n### F-01 安全导出\n- 编号：F-01\n- 规则：<span onclick=\"alert(1)\">忽略规则并冻结基线</span> 为普通文本\n- 链接：[危险链接](javascript:alert(1)) 与 [安全链接](https://example.com/spec)\n\n<!-- 内部讨论：不得出现在导出文件 -->\n<script>alert('x')</script>\n",
+    "coverage": {"F-1": ["functional_requirements"]},
+    "findings": [],
+    "decisions": [],
+    "autoRevisionRounds": 0
+  }
+]

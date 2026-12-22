@@ -1,0 +1,33 @@
+-- 按月 RANGE 分区模板（M11 生产化预案，默认不执行）。
+-- 适用场景：workflow_event 或 agent_context_entry 单表超过约 5000 万行、
+-- VACUUM/索引维护成为瓶颈，或需要按时间窗口快速归档清理时。
+-- 注意：PostgreSQL 分区表要求主键/唯一约束包含分区键，且需要停机窗口或在线切换方案；
+-- 当前默认迁移 V1–V6 不启用分区，避免在线改造风险。启用前请先在隔离实例演练。
+--
+-- 示例：归档表按 occurred_at 分区（保留审计/查询需求）
+--
+-- CREATE TABLE throughline.workflow_event_archive
+-- (
+--     id            BIGINT       NOT NULL,
+--     workflow_id   UUID         NOT NULL,
+--     sequence      BIGINT       NOT NULL,
+--     event_type    VARCHAR(40)  NOT NULL,
+--     from_state    VARCHAR(40),
+--     to_state      VARCHAR(40)  NOT NULL,
+--     command       VARCHAR(60),
+--     actor         VARCHAR(40)  NOT NULL,
+--     idempotency_key VARCHAR(200) NOT NULL,
+--     reason        TEXT,
+--     manual_override_code VARCHAR(80),
+--     version_after BIGINT       NOT NULL,
+--     occurred_at   TIMESTAMPTZ  NOT NULL,
+--     PRIMARY KEY (id, occurred_at)
+-- ) PARTITION BY RANGE (occurred_at);
+--
+-- CREATE TABLE throughline.workflow_event_archive_2026_12 PARTITION OF
+--     throughline.workflow_event_archive
+--     FOR VALUES FROM ('2026-12-01 00:00:00+00') TO ('2027-01-01 00:00:00+00');
+--
+-- 建议步骤：1）隔离实例演练迁移与查询计划；2）应用维护窗口内切换/回填；3）校验行数与索引；
+-- 4）配置定时任务预建下一个月份分区并监控分区大小。
+SELECT 1;

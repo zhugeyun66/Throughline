@@ -1,0 +1,33 @@
+# 生产环境 profile：SPRING_PROFILES_ACTIVE=prod
+# 完整部署、备份恢复与运维说明见 docs/deployment-and-operations.md
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{traceId:-}] [%X{workflowId:-}] %logger{36} - %msg%n"
+
+throughline:
+  observability:
+    enabled: true
+    trace:
+      enabled: true
+    rate-limit:
+      enabled: true
+      requests-per-minute: 120
+      window-seconds: 60
+  agent-context:
+    retention:
+      enabled: true
+      retention-days: 30
+      batch-size: 100
+      interval: PT1H
+      initial-delay: PT5M

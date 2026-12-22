@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (JDK 17 / Maven verify)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Maven verify (unit + embedded-postgres integration + evaluation set)
+        run: mvn -B verify
+      - name: Dependency audit profile (AgentScope + Spring AI convergence)
+        run: mvn -B -Pdependency-audit validate
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: |
+            **/target/surefire-reports
+            **/target/failsafe-reports
+            throughline-app/target/evaluation-report.json
+
+  workbench:
+    name: Workbench (Node 22 / React + TypeScript + Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: throughline-workbench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: throughline-workbench/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

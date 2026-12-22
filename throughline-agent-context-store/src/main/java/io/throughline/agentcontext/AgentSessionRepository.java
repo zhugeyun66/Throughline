@@ -100,6 +100,24 @@ public class AgentSessionRepository {
                 .optional();
     }
 
+    /** 查找到期可归档会话：已关闭且超过保留期，或已超过 expires_at；均排除已归档会话。 */
+    @Transactional(readOnly = true)
+    public List<AgentSession> findArchivable(Instant closedBefore, Instant expiresBefore, int limit) {
+        return jdbcClient.sql("""
+                        SELECT * FROM agentscope_runtime.agent_session
+                        WHERE status <> 'ARCHIVED'
+                          AND ((closed_at IS NOT NULL AND closed_at <= :closedBefore)
+                               OR (expires_at IS NOT NULL AND expires_at <= :expiresBefore))
+                        ORDER BY updated_at, session_id
+                        LIMIT :limit
+                        """)
+                .param("closedBefore", ContextTimes.of(closedBefore))
+                .param("expiresBefore", ContextTimes.of(expiresBefore))
+                .param("limit", limit)
+                .query(this::map)
+                .list();
+    }
+
     @Transactional
     public void advanceCheckpoint(String sessionId, String projectId, long checkpointSequence, Instant now) {
         jdbcClient.sql("""

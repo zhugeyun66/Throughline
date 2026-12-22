@@ -51,6 +51,7 @@ DTO 只暴露界面需要的字段，不暴露领域实体。SSE 事件名固定
 | 404 | `NOT_FOUND` | 工作流不存在 |
 | 409 | `VERSION_CONFLICT` / `ILLEGAL_TRANSITION` / `GUARD_VIOLATED` / `PRECONDITION_FAILED` | 版本过期、非法迁移、门禁不通过、前置状态不满足 |
 | 400 | `INVALID_REQUEST` | 请求内容非法 |
+| 429 | `RATE_LIMITED` | API 请求超过滑动窗口限流阈值（带 `Retry-After`） |
 
 ## 4. 权限骨架与审计
 
@@ -80,6 +81,19 @@ DTO 只暴露界面需要的字段，不暴露领域实体。SSE 事件名固定
 `X-Actor-Role`、`X-Project-Id` 分别提供身份、角色与项目范围。工具与错误编码见
 `docs/spring-ai-support.md`。
 
-## 8. 本里程碑不做
+## 8. 合规审计查询
+
+`GET /api/projects/{projectId}/audit` 仅允许产品决策人读取本项目审计记录，按发生时间升序返回
+`action`、`actorId`、`actorRole`、`resourceVersion`、`idempotencyKey`、`workflowId`、`occurredAt`；
+不返回完整业务正文。缺少身份返回 401，权限不足返回 403。
+
+## 9. 限流、链路与可观测
+
+- `/api/**` 请求经滑动窗口限流（默认 300 次/60 秒，按 `X-Actor-Id`，缺失时按来源 IP）；
+  超限返回 429 `RATE_LIMITED`，响应头包含 `Retry-After` 与统一错误 JSON；`/mcp` 使用工具网关自有白名单限流。
+- 所有 HTTP 响应带回 `X-Trace-Id`（合法传入值复用，否则生成），日志 MDC 带 `traceId`、`workflowId`。
+- `/actuator/prometheus` 暴露 HTTP、SSE、业务、上下文与 Spring AI 指标，详见 `docs/deployment-and-operations.md`。
+
+## 10. 本里程碑不做
 
 - 企业 SSO / OIDC 接入与模板管理动作（生产化阶段）。

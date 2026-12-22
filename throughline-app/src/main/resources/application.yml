@@ -18,7 +18,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       probes:
@@ -32,6 +32,12 @@ throughline:
     username: ${THROUGHLINE_AGENT_CONTEXT_DB_USER:${THROUGHLINE_DB_USER:throughline}}
     password: ${THROUGHLINE_AGENT_CONTEXT_DB_PASSWORD:${THROUGHLINE_DB_PASSWORD:throughline}}
     max-pool-size: 4
+    retention:
+      enabled: true
+      retention-days: 30
+      batch-size: 100
+      interval: PT1H
+      initial-delay: PT1H
   # 权限骨架：默认拒绝，未列出的身份没有任何项目权限（技术方案 §15）。
   security:
     members: []
@@ -68,3 +74,12 @@ throughline:
       rate-limit-window-seconds: 60
     observation:
       enabled: true
+  # 生产化横切能力（M11）：traceId/MDC、HTTP API 限流与脱敏。
+  observability:
+    enabled: true
+    trace:
+      enabled: true
+    rate-limit:
+      enabled: true
+      requests-per-minute: 300
+      window-seconds: 60
